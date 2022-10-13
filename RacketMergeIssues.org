@@ -1,0 +1,43 @@
+* Racket Merge Issues
+
+This page is a glorified scratchpad for me to keep track of issues (or potential issues) I encounter as I review the
+racket fork of Chez Scheme.
+
+** Builds
+
+The make wrappers around ~zuo~ lose the ~-j~ settings.  This can be overcome via the ~ZUO_JOBS~ environment variable or
+directly calling zuo with the ~--jobs~ command line argument, but it would be nice if the wrapper worked transparently.
+Unfortunately, it's not at all straightforward to get the desired ~-j~ factor from inside a makefile.
+[reference](https://stackoverflow.com/questions/48863762/gnu-make-check-number-of-parallel-jobs)
+
+What would really be ideal is if zuo knew enough to participate in the [jobserver
+protocol](https://www.gnu.org/software/make/manual/html_node/POSIX-Jobserver.html#POSIX-Jobserver).
+
+** Documentation
+
+*** Build issues
+
+**** Location
+
+The documentation now builds into the workarea rather than the documentation directories, but ~BUILDING~ has not been
+updated to match.
+
+*Pros:* It makes some sense that all of the build artifacts end up in the workarea.
+
+*Cons:* The workarea is for a specific machine type, and the documentation is not.
+
+*Verdict:*  /shrug/ Poll the maintainers.
+
+**** "Revised" date
+
+The "Revised" date is now automatically populated to be the current month and year during build, rather than being
+updated (via sed) to the current month and year at the time the ~newrelease~ script is run.  That seems at odds with
+some of the other features added to enable repeatable builds.
+
+*Verdict:* ?
+
+
+
+# Local Variables:
+# fill-column: 120
+# End:
