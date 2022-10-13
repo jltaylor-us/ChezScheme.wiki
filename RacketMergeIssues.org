@@ -8,10 +8,10 @@ racket fork of Chez Scheme.
 The make wrappers around ~zuo~ lose the ~-j~ settings.  This can be overcome via the ~ZUO_JOBS~ environment variable or
 directly calling zuo with the ~--jobs~ command line argument, but it would be nice if the wrapper worked transparently.
 Unfortunately, it's not at all straightforward to get the desired ~-j~ factor from inside a makefile.
-[reference](https://stackoverflow.com/questions/48863762/gnu-make-check-number-of-parallel-jobs)
+[[[https://stackoverflow.com/questions/48863762/gnu-make-check-number-of-parallel-jobs][reference]]]
 
-What would really be ideal is if zuo knew enough to participate in the [jobserver
-protocol](https://www.gnu.org/software/make/manual/html_node/POSIX-Jobserver.html#POSIX-Jobserver).
+What would really be ideal is if zuo knew enough to participate in the [[https://www.gnu.org/software/make/manual/html_node/POSIX-Jobserver.html#POSIX-Jobserver][jobserver
+protocol]].
 
 ** Documentation
 
