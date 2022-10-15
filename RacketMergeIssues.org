@@ -36,6 +36,44 @@ some of the other features added to enable repeatable builds.
 
 *Verdict:* ?
 
+*** Continuation Marks
+
+I'm a bit skeptical about the name "mark set".  It's not a set.  It also makes for odd-looking function names.  The only
+alternative I have to offer is just ~continuation-marks~ instead of ~continuation-mark-set~.  Or maybe "environment",
+since it sort of behaves like one.
+
+I don't really understand the last sentence in the opening paragraph:
+#+BEGIN_QUOTE
+When a continuation is captured with ~call/cc~, only the marks of the rest of the continuation are captured, and
+~continuation-next-marks~ returns the captured marks.
+#+END_QUOTE
+Part of the issue is the phrase "rest of the continuation".  I'm pretty sure I know what it means, but
+I don't think it's defined anywhere.  The rest of the issue is that I'm not sure why the last clause is there.  Isn't it just
+the logical consequence of the first part of the sentence?  Is there some particular reason it's being called out again
+explicitly?
+
+
+Is ~current-continuation-marks~ really constant time?  If so then I think the description of the space taken must be inaccurate.
+(E.g., what if there is a single key that alternates between two values in a chain of hundreds of continuations?)  Maybe
+delete the word "distinct"?
+
+~continuation-mark-set~first~... I understand why it's named this way, but maybe ~continuation-mark-set~ref~ would be
+more consistent with other tables (e.g., hashtable, source table).  If not then the *returns:* clause shouldn't say "the
+value", but rather "the first value".  Also - skeptical about the usage of "amortized time" here... seems more like an
+average case analysis than an amortized analysis.
+
+Time complexity of ~continuation-mark-set->iterator~ is also incomplete.  There /must/ be some component that's
+proportional to the size of /key-vector/.
+#+BEGIN_QUOTE
+Obtaining an iterator from ~continuation-mark-set->iterator~ takes constant time. Each call to an iterator takes time
+proportional to the size of continuation mark tables that are traversed to find one of the keys in /key-vector/.
+#+END_QUOTE
+
+General observations:
+- The phrase "captured mark set" appears several times... is there a difference between that and
+  just "mark set"?
+- The expository text defines "mark set", but some text says "continuation mark set".  The function names are
+  "continuation-mark-set*".  Maybe try for a little more consistency?
 
 
 # Local Variables:
