@@ -13,6 +13,10 @@ Unfortunately, it's not at all straightforward to get the desired ~-j~ factor fr
 What would really be ideal is if zuo knew enough to participate in the [[https://www.gnu.org/software/make/manual/html_node/POSIX-Jobserver.html#POSIX-Jobserver][jobserver
 protocol]].
 
+#+BEGIN_QUOTE
+MF: Racket zuo files cooperate with `-j` via https://github.com/racket/racket/blob/master/racket/src/lib.zuo#L524. It would be better to use the jobserver protocol directly when available (in place of the `zuo/build` library's internal lock channel), and I'll look into that.
+#+END_QUOTE
+
 ** Documentation
 
 *** Build issues
@@ -28,6 +32,10 @@ updated to match.
 
 *Verdict:*  /shrug/ Poll the maintainers.
 
+#+BEGIN_QUOTE
+MF: Worth revisiting. It probably ended up this way I was was trying to sort out what things belong in the build space versus source space, but that's not the same as build space versus workarea within the build space.
+#+END_QUOTE
+
 **** "Revised" date
 
 The "Revised" date is now automatically populated to be the current month and year during build, rather than being
@@ -36,11 +44,19 @@ some of the other features added to enable repeatable builds.
 
 *Verdict:* ?
 
+#+BEGIN_QUOTE
+MF: I agree that this should be done differently.
+#+END_QUOTE
+
 *** Continuation Marks
 
 I'm a bit skeptical about the name "mark set".  It's not a set.  It also makes for odd-looking function names.  The only
 alternative I have to offer is just ~continuation-marks~ instead of ~continuation-mark-set~.  Or maybe "environment",
 since it sort of behaves like one.
+
+#+BEGIN_QUOTE
+MF: Fair point. I used Racket's names for the functions, even though they didn't always seem the best (sometimes due to the way things evolved, and sometimes simply due to bad choices). I like ~continuation-marks~ better, and picking better names instead of compatible names would be fine with me.
+#+END_QUOTE
 
 I don't really understand the last sentence in the opening paragraph:
 #+BEGIN_QUOTE
@@ -52,15 +68,26 @@ I don't think it's defined anywhere.  The rest of the issue is that I'm not sure
 the logical consequence of the first part of the sentence?  Is there some particular reason it's being called out again
 explicitly?
 
+#+BEGIN_QUOTE
+MF: Its just meant to be a pointer to the `continuation-next-marks` procedure, a kind of forward reference alongside the mentions of the other procedure names. I agree about defining "rest of the continuation".
+#+END_QUOTE
 
 Is ~current-continuation-marks~ really constant time?  If so then I think the description of the space taken must be inaccurate.
 (E.g., what if there is a single key that alternates between two values in a chain of hundreds of continuations?)  Maybe
 delete the word "distinct"?
 
+#+BEGIN_QUOTE
+MF: It's really constant time: a record allocation to wrap an existing list. (Even that allocation is transformed away when `(current-continuation-marks)` is the argument to `continuation-mark-set-first`.) Deleting the word "distinct" seems fine.
+#+END_QUOTE
+
 ~continuation-mark-set~first~... I understand why it's named this way, but maybe ~continuation-mark-set~ref~ would be
 more consistent with other tables (e.g., hashtable, source table).  If not then the *returns:* clause shouldn't say "the
 value", but rather "the first value".  Also - skeptical about the usage of "amortized time" here... seems more like an
 average case analysis than an amortized analysis.
+
+#+BEGIN_QUOTE
+MF: Ok for the suggested name change here. I think it really is "amortized" and not "average", but I could have the terminology wrong. With the current implementation, if you set a mark, extend the continuation by length N, and then look up the mark, the lookup will actually take time proportional to N, but that could be charged to the continuation extensions instead of lookup. The result is cached half-way up, so a second lookup would take time proportional to N/2, and so on. Overall, continuation extension N times plus M accesses of the mark will take O(N + M) time.
+#+END_QUOTE
 
 Time complexity of ~continuation-mark-set->iterator~ is also incomplete.  There /must/ be some component that's
 proportional to the size of /key-vector/.
@@ -69,12 +96,19 @@ Obtaining an iterator from ~continuation-mark-set->iterator~ takes constant time
 proportional to the size of continuation mark tables that are traversed to find one of the keys in /key-vector/.
 #+END_QUOTE
 
+#+BEGIN_QUOTE
+MF: agreed
+#+END_QUOTE
+
 General observations:
 - The phrase "captured mark set" appears several times... is there a difference between that and
   just "mark set"?
 - The expository text defines "mark set", but some text says "continuation mark set".  The function names are
   "continuation-mark-set*".  Maybe try for a little more consistency?
 
+#+BEGIN_QUOTE
+MF: "captured mark set" is not different, and it was just an attempt to be clearer. Agree on consistency.
+#+END_QUOTE
 
 # Local Variables:
 # fill-column: 120
