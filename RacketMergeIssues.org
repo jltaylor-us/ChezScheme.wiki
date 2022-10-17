@@ -17,6 +17,13 @@ protocol]].
 MF: Racket zuo files cooperate with `-j` via https://github.com/racket/racket/blob/master/racket/src/lib.zuo#L524. It would be better to use the jobserver protocol directly when available (in place of the `zuo/build` library's internal lock channel), and I'll look into that.
 #+END_QUOTE
 
+#+BEGIN_QUOTE
+JT: If zuo is supposed to cooperate with the ~-j~ flag then there must be something wrong with the definitions in either
+the makefiles or zuo files, because whatever test I was running did not use multiple processes with ~make -j~ and did
+with the ~ZUO_JOBS~ environment variable.  Further investigation required for me to either figure out where the problem
+is or at least generate some concrete steps to reproduce.
+#+END_QUOTE
+
 ** Documentation
 
 *** Build issues
@@ -80,13 +87,24 @@ delete the word "distinct"?
 MF: It's really constant time: a record allocation to wrap an existing list. (Even that allocation is transformed away when `(current-continuation-marks)` is the argument to `continuation-mark-set-first`.) Deleting the word "distinct" seems fine.
 #+END_QUOTE
 
-~continuation-mark-set~first~... I understand why it's named this way, but maybe ~continuation-mark-set~ref~ would be
+~continuation-mark-set~first~... I understand why it's named this way, but maybe ~continuation-mark-set-ref~ would be
 more consistent with other tables (e.g., hashtable, source table).  If not then the *returns:* clause shouldn't say "the
 value", but rather "the first value".  Also - skeptical about the usage of "amortized time" here... seems more like an
 average case analysis than an amortized analysis.
 
 #+BEGIN_QUOTE
 MF: Ok for the suggested name change here. I think it really is "amortized" and not "average", but I could have the terminology wrong. With the current implementation, if you set a mark, extend the continuation by length N, and then look up the mark, the lookup will actually take time proportional to N, but that could be charged to the continuation extensions instead of lookup. The result is cached half-way up, so a second lookup would take time proportional to N/2, and so on. Overall, continuation extension N times plus M accesses of the mark will take O(N + M) time.
+#+END_QUOTE
+
+#+BEGIN_QUOTE
+JT: Oh, so the accessor mutates the data structure behind the scenes?  Clever.  "Amortized" is the right term then, and
+I can believe amortized constant time for looking up a key that exists in an application with a bounded number of keys
+in use.  I don't think that's quite the same thing as saying the function generally has amortized constant time, though.
+What about lookups on keys that don't exist?  I imagine that has a different bound (presuming that it isn't caching the
+misses, which would come with its own set of problems).  It's likely that the reader will be better served by
+distinguishing the cost for a lookup of a key that doesn't exist vs. one that does.  (I suppose I could go find the
+implementation and see what's actually going on, but I like starting with the docs to make sure they make sense
+/without/ any bits of knowledge that I might pick up from reading the implementation.)
 #+END_QUOTE
 
 Time complexity of ~continuation-mark-set->iterator~ is also incomplete.  There /must/ be some component that's
