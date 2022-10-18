@@ -24,6 +24,10 @@ with the ~ZUO_JOBS~ environment variable.  Further investigation required for me
 is or at least generate some concrete steps to reproduce.
 #+END_QUOTE
 
+#+BEGIN_QUOTE
+MF: Not sure if the above was clear that it had been part of Racket's build, but not the Racket branch of Chez Scheme's build. Anyway, I've changed Zuo so that `make -j` works right.
+#+END_QUOTE
+
 ** Documentation
 
 *** Build issues
@@ -41,6 +45,10 @@ updated to match.
 
 #+BEGIN_QUOTE
 MF: Worth revisiting. It probably ended up this way I was was trying to sort out what things belong in the build space versus source space, but that's not the same as build space versus workarea within the build space.
+#+END_QUOTE
+
+#+BEGIN_QUOTE
+MF: Moved back.
 #+END_QUOTE
 
 **** "Revised" date
@@ -105,6 +113,13 @@ misses, which would come with its own set of problems).  It's likely that the re
 distinguishing the cost for a lookup of a key that doesn't exist vs. one that does.  (I suppose I could go find the
 implementation and see what's actually going on, but I like starting with the docs to make sure they make sense
 /without/ any bits of knowledge that I might pick up from reading the implementation.)
+#+END_QUOTE
+
+#+BEGIN_QUOTE
+MF: Misses are cached the same as hits. The cache holds keys weakly, so that may address some problems you had in mind.
+But the cache is also an association list, so you're right that the number of keys is currently relevant, and I think
+the implementation needs to be improved (i.e., `continuation-mark-set-first` really should be amortized constant-time in all cases).
+A hash table with weakly held keys may be the right idea for the cache.
 #+END_QUOTE
 
 Time complexity of ~continuation-mark-set->iterator~ is also incomplete.  There /must/ be some component that's
