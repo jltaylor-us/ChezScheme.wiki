@@ -3,7 +3,9 @@
 This page is a glorified scratchpad for me to keep track of issues (or potential issues) I encounter as I review the
 racket fork of Chez Scheme.
 
-It probably is more useful (to me, at least) when viewed in Org Mode, but the GitHub wiki rendering is ok.
+It probably is more useful (to me, at least) when viewed in Org Mode, but the GitHub wiki rendering is ok... except that
+it doesn't render the TODO tags in headers, which I am using to mark items that have been RESOLVED.  So that's less than
+ideal.  ([[https://github.com/novoid/github-orgmode-tests][Here]]'s a test of how well various Org-mode features are supposed on GitHub.)
 
 # some org-mode setup
 #+TODO: | RESOLVED(r)
