@@ -122,6 +122,14 @@ the implementation needs to be improved (i.e., `continuation-mark-set-first` rea
 A hash table with weakly held keys may be the right idea for the cache.
 #+END_QUOTE
 
+#+BEGIN_QUOTE
+MF: I now see what I was missing. Yes, it's amortized constant-time only for a bounded number of keys. Even if I try
+to use a hash table in the way I imagined, if a program makes a continuation of length N with no new marks and then checks M
+different keys, then the time would still be O(N*M) and not O(N+M). It's still not about hits versus misses, I think, because
+that happens when the tail of the length-N continuation has marks for the M keys. It may be possible to do better
+asymptotically using persistent maps, but that seems unlikely to be worthwhile.
+#+END_QUOTE
+
 Time complexity of ~continuation-mark-set->iterator~ is also incomplete.  There /must/ be some component that's
 proportional to the size of /key-vector/.
 #+BEGIN_QUOTE
