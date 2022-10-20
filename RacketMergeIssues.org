@@ -34,6 +34,25 @@ is or at least generate some concrete steps to reproduce.
 MF: Not sure if the above was clear that it had been part of Racket's build, but not the Racket branch of Chez Scheme's build. Anyway, I've changed Zuo so that `make -j` works right.
 #+END_QUOTE
 
+*** shallow clone
+Not an issue, as such, but we should use shallow clones for fetching the submodules in ~configure~ (in both forks).
+
+#+BEGIN_SRC diff
+diff --git a/configure b/configure
+index 2deab847..e7f1bcc9 100755
+--- a/configure
++++ b/configure
+@@ -791,7 +791,7 @@ fi
+ submod_instructions () {
+     echo $1"; trying Git submodules checkout"
+     git submodule init
+-    git submodule update
++    git submodule update --depth 1
+ }
+ 
+ if [ ! -f "$srcdir"/zuo/configure ] ; then
+#+END_SRC
+
 ** Documentation
 
 *** Build issues
@@ -152,3 +171,37 @@ MF: "captured mark set" is not different, and it was just an attempt to be clear
 # Local Variables:
 # fill-column: 120
 # End:
+*** ~compute-size-increment~ examples
+Some of the examples for ~compute-size-increment~ yield values on my Mac that are not what I expected.  (The examples
+are for a 32 bit machine, and the values I got did not in some cases did not correspond to simply doubling the size of
+pointers.)
+
+Examples from csug:
+#+BEGIN_SRC scheme
+(compute-size-increments (list 0)) ;=> (0)
+(compute-size-increments (list (cons 0 0))) ;=> (8)
+(compute-size-increments (list (cons 0 0) (cons 0 0))) ;=> (8 8)
+(compute-size-increments (let ([p (cons 0 0)])
+                           (list p p))) ;=> (8 0)
+(compute-size-increments (let ([p (cons 0 0)])
+                           (list (cons 1 p) (cons 1 p)))) ;=> (16 8)
+(compute-size-increments (let* ([p (cons 0 0)]
+                                [e (ephemeron-cons p (cons 0 0))])
+                           (list e p))) ;=> (8 16)
+#+END_SRC
+
+Results from my build on an M1 Mac:
+#+BEGIN_SRC scheme
+(compute-size-increments (list 0)) ;=> (0)
+(compute-size-increments (list (cons 0 0))) ;=> (16)
+(compute-size-increments (list (cons 0 0) (cons 0 0))) ;=> (16 16)
+(compute-size-increments (let ([p (cons 0 0)])
+                           (list p p))) ;=> (16 16)
+(compute-size-increments (let ([p (cons 0 0)])
+                           (list (cons 1 p) (cons 1 p)))) ;=> (32 16)
+(compute-size-increments (let* ([p (cons 0 0)]
+                                [e (ephemeron-cons p (cons 0 0))])
+                           (list e p))) ;=> (32 32)
+#+END_SRC
+
+Are these the correct results?
