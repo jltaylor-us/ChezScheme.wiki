@@ -3,8 +3,14 @@
 This page is a glorified scratchpad for me to keep track of issues (or potential issues) I encounter as I review the
 racket fork of Chez Scheme.
 
+It probably is more useful (to me, at least) when viewed in Org Mode, but the GitHub wiki rendering is ok.
+
+# some org-mode setup
+#+TODO: | RESOLVED(r)
+
 ** Builds
 
+*** RESOLVED ~-j~ flag 
 The make wrappers around ~zuo~ lose the ~-j~ settings.  This can be overcome via the ~ZUO_JOBS~ environment variable or
 directly calling zuo with the ~--jobs~ command line argument, but it would be nice if the wrapper worked transparently.
 Unfortunately, it's not at all straightforward to get the desired ~-j~ factor from inside a makefile.
@@ -32,7 +38,7 @@ MF: Not sure if the above was clear that it had been part of Racket's build, but
 
 *** Build issues
 
-**** Location
+**** RESOLVED Location
 
 The documentation now builds into the workarea rather than the documentation directories, but ~BUILDING~ has not been
 updated to match.
@@ -95,7 +101,7 @@ delete the word "distinct"?
 MF: It's really constant time: a record allocation to wrap an existing list. (Even that allocation is transformed away when `(current-continuation-marks)` is the argument to `continuation-mark-set-first`.) Deleting the word "distinct" seems fine.
 #+END_QUOTE
 
-~continuation-mark-set~first~... I understand why it's named this way, but maybe ~continuation-mark-set-ref~ would be
+~continuation-mark-set-first~... I understand why it's named this way, but maybe ~continuation-mark-set-ref~ would be
 more consistent with other tables (e.g., hashtable, source table).  If not then the *returns:* clause shouldn't say "the
 value", but rather "the first value".  Also - skeptical about the usage of "amortized time" here... seems more like an
 average case analysis than an amortized analysis.
