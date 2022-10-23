@@ -231,6 +231,9 @@ might also imagine run-time checks to disallow offsets that aren't aligned if in
 expository text seems to indicate that bad things can happen if there's garbage in the bytevector, but that wasn't one
 of the ways I managed to trigger an error.
 
+I /kinda/ want to rename these to ~reference-bytevector-reference-{get,set!}~, since they only work on reference
+bytevectors, but it does seem a bit redundant to have "reference" in the name twice.
+
 ~(bytevector-reference-set! bv n obj)~ is just ~(bytevector-uNN-set! bv n (object->reference-address obj)
 (native-endianness))~ with /NN/ appropriate for the current machine's pointer width, right?
 (Plus the check that it's a reference bytevector.)  And similarly for ~bytevector-reference-ref?
@@ -239,7 +242,7 @@ It's not entirely clear to me whether "reference to a Scheme Object" also includ
 everything works as described if it does.  Probably not worth trying to make any distinction in the docs.
 
 I've attempted to explicitly identify the places where there can be undefined behavior (e.g., invalid memory references)
-in my copyediting of the docs, but otherwise have no specific suggestions to offer.
+in my copyediting of the docs.
 
 *** ~Srecord_type_size~
 
@@ -247,3 +250,7 @@ Not described at all.  I could guess at what it means, but something more specif
 ~Srecord_type~ and ~Srecord_type_parent~, since those look like they match Scheme procedures.  ~Srecord_type_uniformp~
 is sort-of documented as part of the explanation of ~Srecord_uniform_ref~.
 
+*** ~fasl-read~ with externals
+
+Bad things happen if the vector of "externals" does not have the correct length.  This I think this needs to have some
+error checking and well-defined behavior, at least in "safe" mode.
