@@ -215,3 +215,35 @@ Results from my build on an M1 Mac:
 #+END_SRC
 
 Are these the correct results?
+
+*** reference bytevectors
+
+If I understand this feature correctly, a reference bytevector is just a bytevector that's handled specially by the
+garbage collector.  It feels like it's not 100% fully baked around the edges - or at least the documentation is
+incomplete around the edges.  It's pretty easy to force an invalid memory reference, so the documentation should at
+least be clear about (a) in which functions this can happen, and (b) exactly where the "undefined behavior" line is.
+
+I think most of the issues around this stem from the fact that you can do unaligned reads and writes in the bytevector.
+(Setting aside the fact that you can use any of the other bytevector set functions to arbitrarily corrupt addresses.)
+I assume it's that way for consistency with the other bytevector ref/set functions, which is probably for the best
+(although one could imagine an API where the offset is given in terms of pointer word size rather than bytes).  One
+might also imagine run-time checks to disallow offsets that aren't aligned if interrupts are currently enabled.  The
+expository text seems to indicate that bad things can happen if there's garbage in the bytevector, but that wasn't one
+of the ways I managed to trigger an error.
+
+~(bytevector-reference-set! bv n obj)~ is just ~(bytevector-uNN-set! bv n (object->reference-address obj)
+(native-endianness))~ with /NN/ appropriate for the current machine's pointer width, right?
+(Plus the check that it's a reference bytevector.)  And similarly for ~bytevector-reference-ref?
+
+It's not entirely clear to me whether "reference to a Scheme Object" also includes immediates, but I think that
+everything works as described if it does.  Probably not worth trying to make any distinction in the docs.
+
+I've attempted to explicitly identify the places where there can be undefined behavior (e.g., invalid memory references)
+in my copyediting of the docs, but otherwise have no specific suggestions to offer.
+
+*** ~Srecord_type_size~
+
+Not described at all.  I could guess at what it means, but something more specific would be good.  I added something for
+~Srecord_type~ and ~Srecord_type_parent~, since those look like they match Scheme procedures.  ~Srecord_type_uniformp~
+is sort-of documented as part of the explanation of ~Srecord_uniform_ref~.
+
