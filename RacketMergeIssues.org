@@ -55,6 +55,10 @@ index 2deab847..e7f1bcc9 100755
  if [ ! -f "$srcdir"/zuo/configure ] ; then
 #+END_SRC
 
+#+BEGIN_QUOTE
+MF: FWIW, I had this for a while, but took it out when a machine that I used had a Git version too old to support it.
+#+END_QUOTE
+
 ** Documentation
 
 *** Build issues
@@ -88,6 +92,14 @@ some of the other features added to enable repeatable builds.
 
 #+BEGIN_QUOTE
 MF: I agree that this should be done differently.
+#+END_QUOTE
+
+#+BEGIN_QUOTE
+MF: Current implementation in the Racket branch, updated as part of changes to versioning: There's a "Revised" date in
+the source, but it's only used when `(scheme-pre-release)` returns `#f` instead of an integer. That approach assumes that
+the verison of Chez Scheme used to build the docs is the described version. Meanwhile, `(scheme-version)` is back to
+having at most three digits, but `(scheme-version #t)` adds a "-pre-release.<n>" suffix wjen `(scheme-pre-release)`
+returns a positive integer <n> instead of `#f`.
 #+END_QUOTE
 
 *** Continuation Marks
