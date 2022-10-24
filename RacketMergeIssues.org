@@ -228,6 +228,15 @@ Results from my build on an M1 Mac:
 
 Are these the correct results?
 
+#+BEGIN_QUOTE
+MF: Those differences do reflect bugs. The first one is a bug in the implementation 
+(that replaced an older version of `compute-size-indices`) mishandling duplicates in
+the list, and the second one is a bug in the documentation (possibly because I checked
+those results for the docs before later fixing a problem with ephemeron allocation).
+I'll push repairs for those.
+#+END_QUOTE
+
+
 *** reference bytevectors
 
 If I understand this feature correctly, a reference bytevector is just a bytevector that's handled specially by the
@@ -255,6 +264,11 @@ everything works as described if it does.  Probably not worth trying to make any
 
 I've attempted to explicitly identify the places where there can be undefined behavior (e.g., invalid memory references)
 in my copyediting of the docs.
+
+#+BEGIN_QUOTE
+MF: ~(bytevector-reference-set! bv n obj)~ is the same as ~(bytevector-uNN-set! bv n (object->reference-address obj)
+(native-endianness))~ only if interrupts are disabled to prevent a GC in between the steps, right?
+#+END_QUOTE
 
 *** ~Srecord_type_size~
 
