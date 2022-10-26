@@ -280,3 +280,42 @@ is sort-of documented as part of the explanation of ~Srecord_uniform_ref~.
 
 Bad things happen if the vector of "externals" does not have the correct length.  This I think this needs to have some
 error checking and well-defined behavior, at least in "safe" mode.
+
+*** Stencil Vectors
+
+The expository text describes a syntax for the datum representation, but the reader does not read it.
+
+The datum representation would be more consistent if it started with ~#v~ (and I suspect that will make hooking it in to
+the reader easier).
+
+Maybe could use some more examples?
+
+*** Hashtables
+
+When the optional /size/ argument is specified as a limit in the various hashtable operations, the documentation says
+the result "contains no more than /size/" elements.  That could mean that it always returns an empty vector when /size/
+is specified.  Does it actually mean that the result will have ~(min size (hashtable-size hashtable))~ elements?
+
+The ~-cell~ and ~-ref-cell~ functions on various kinds of hashtables do not appear to respect the (im)mutability of the
+hashtables.  The documentation for some of the ht variants says the hashtables must be mutable, and some don't.
+
+*** ~record-type-field-indices~
+
+Has no mats.
+
+*** ~make-record-type-descriptor*~
+
+/flds/ has to be a fixnum, and the total field count is the sum of /flds/ and the fields present in /parent/.  Is there
+any restriction on that sum?
+
+Why a different name instead of overloading the existing ~make-record-type-descriptor~?  (And why /this/ name?  Does the
+~*~ actually signify anything?)
+
+Why does calling ~record-type-field-names~ on a record with anonymous fields raise an exception rather than returning an
+empty vector?  (And if that's really what it's supposed to do then why doesn't ~record-type-field-decls~ do the same?)
+
+*** ~record-type-named-fields?~
+
+Would this be better renamed to ~record-type-has-named-fields?~.
+(Precedent for that style of naming are the ~port-has-...~ procedures.)
+
