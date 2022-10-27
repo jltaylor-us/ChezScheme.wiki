@@ -290,11 +290,19 @@ the reader easier).
 
 Maybe could use some more examples?
 
+#+BEGIN_QUOTE
+MF: I doubt that reader syntax is all that useful for stencil vectors, so maybe a `#<stencil-vector ...>` printed form is better (more like hashtables). At the same time, it's handy to see the content of a stencil vector, especially for examples; using something like `#<stencil-vector mask: elem ...>` seems nice for simple `elem`s --- but nesting arbitrary value printing is not normal for `#<...>`. What if `#<stencil-vector>` is the output form and it shows elements only when convenient, such as when they're numbers, strings, or symbols?
+#+END_QUOTE
+
 *** Hashtables
 
 When the optional /size/ argument is specified as a limit in the various hashtable operations, the documentation says
 the result "contains no more than /size/" elements.  That could mean that it always returns an empty vector when /size/
 is specified.  Does it actually mean that the result will have ~(min size (hashtable-size hashtable))~ elements?
+
+#+BEGIN_QUOTE
+MF: Yes, the minimum of those.
+#+END_QUOTE
 
 The ~-cell~ and ~-ref-cell~ functions on various kinds of hashtables do not appear to respect the (im)mutability of the
 hashtables.  The documentation for some of the ht variants says the hashtables must be mutable, and some don't.
@@ -314,8 +322,20 @@ Why a different name instead of overloading the existing ~make-record-type-descr
 Why does calling ~record-type-field-names~ on a record with anonymous fields raise an exception rather than returning an
 empty vector?  (And if that's really what it's supposed to do then why doesn't ~record-type-field-decls~ do the same?)
 
+#+BEGIN_QUOTE
+MF: I agree that this doesn't seem done. I avoided overloading because one field-spec argument turns into two numbers, but
+now it looks to me better to combine the two numbers in a vector and overload ~make-record-type-descriptor~.
+Also, I vaguely recall wanting to make `record-type-field-decls` also error, but that created trouble, and maybe a better choice is
+to say that all field have the name `field` (since, as far as I can tell, there's no requirement that field names are
+distinct). If that sounds right, I'm happy to make those changes.
+#+END_QUOTE
+
 *** ~record-type-named-fields?~
 
 Would this be better renamed to ~record-type-has-named-fields?~.
 (Precedent for that style of naming are the ~port-has-...~ procedures.)
+
+#+BEGIN_QUOTE
+MF: Sounds good to me.
+#+END_QUOTE
 
