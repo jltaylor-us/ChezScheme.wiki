@@ -7,6 +7,11 @@ It probably is more useful (to me, at least) when viewed in Org Mode, but the Gi
 it doesn't render the TODO tags in headers, which I am using to mark items that have been RESOLVED.  So that's less than
 ideal.  ([[https://github.com/novoid/github-orgmode-tests][Here]]'s a test of how well various Org-mode features are supposed on GitHub.)
 
+** COMMENT GitHub rendering test
+
+This item is testing whether the GitHub renderer for Org Mode files will
+exclude "COMMENT" items.
+
 # some org-mode setup
 #+TODO: | RESOLVED(r)
 
@@ -294,6 +299,20 @@ Maybe could use some more examples?
 MF: I doubt that reader syntax is all that useful for stencil vectors, so maybe a `#<stencil-vector ...>` printed form is better (more like hashtables). At the same time, it's handy to see the content of a stencil vector, especially for examples; using something like `#<stencil-vector mask: elem ...>` seems nice for simple `elem`s --- but nesting arbitrary value printing is not normal for `#<...>`. What if `#<stencil-vector>` is the output form and it shows elements only when convenient, such as when they're numbers, strings, or symbols?
 #+END_QUOTE
 
+#+BEGIN_QUOTE
+JT:
+I'm not sure how useful or not a reader syntax would be, but I really like
+the symmetry with ~bytevector~, ~fxvector~, and ~flvector~, which are
+all things that are like vectors but are not vectors (according to
+~vector?~).  Rather than an optional explicit length, it could use a
+required mask, i.e., ~#<mask>vs(...)~ or ~#<mask>vstencil(...)~.  (I
+suppose it could even still be optional and default to the smallest mask
+value that accomodates the number of elements in the vector.)  I can see
+some possible confusion with the explicit length and mask appearing in the
+same place in the syntax, but I think it still makes sense because the
+mask is specifying the length.
+#+END_QUOTE
+
 *** Hashtables
 
 When the optional /size/ argument is specified as a limit in the various hashtable operations, the documentation says
@@ -330,6 +349,24 @@ to say that all field have the name `field` (since, as far as I can tell, there'
 distinct). If that sounds right, I'm happy to make those changes.
 #+END_QUOTE
 
+#+BEGIN_QUOTE
+JT: Having not actually tried to use this "in anger", I don't have a good
+idea of which is the more convenient interface.  Turning the /fields/
+argument into two arguments should make it trivial to distinguish with a
+case-lambda, but inspecting the contents of /fields/ (to distinguish the
+existing vector argument from, say, a pair of fixnums) is also
+straightforward.
+
+TSPL explicitly says the field names "need not be distinct from each
+other", so you're good there.
+
+Naming and consistency concerns aside, I think it would be nice if we
+could be sure that any existing code that does introspection on record
+types will continue working on types with anonymous fields.  If that's
+just not possible then we'll have to make sure to document it as an
+incompatiblity in the release notes.
+#+END_QUOTE
+
 *** ~record-type-named-fields?~
 
 Would this be better renamed to ~record-type-has-named-fields?~.
@@ -338,4 +375,8 @@ Would this be better renamed to ~record-type-has-named-fields?~.
 #+BEGIN_QUOTE
 MF: Sounds good to me.
 #+END_QUOTE
+
+*** Review intro.stex
+reminder to re-read intro.stex to see if there are any udpates missing.
+- flvector reader syntax
 
