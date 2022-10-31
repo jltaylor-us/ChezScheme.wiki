@@ -330,6 +330,10 @@ hashtables.  The documentation for some of the ht variants says the hashtables m
 
 Has no mats.
 
+#+BEGIN_QUOTE
+MF: Removed, since making `record-type-field-names` work for anonymous fields addresses the reason this existed.
+#+END_QUOTE
+
 *** ~make-record-type-descriptor*~
 
 /flds/ has to be a fixnum, and the total field count is the sum of /flds/ and the fields present in /parent/.  Is there
@@ -367,6 +371,12 @@ just not possible then we'll have to make sure to document it as an
 incompatiblity in the release notes.
 #+END_QUOTE
 
+#+BEGIN_QUOTE
+MF: Changed to overload by allowing `(cons num-field mask)`. This
+feels like an abuse of pairs to me, but it seems better than a
+separate function or overloading by argument count.
+#+END_QUOTE
+
 *** ~record-type-named-fields?~
 
 Would this be better renamed to ~record-type-has-named-fields?~.
@@ -374,6 +384,10 @@ Would this be better renamed to ~record-type-has-named-fields?~.
 
 #+BEGIN_QUOTE
 MF: Sounds good to me.
+#+END_QUOTE
+
+#+BEGIN_QUOTE
+MF: Changed.
 #+END_QUOTE
 
 *** Review intro.stex
