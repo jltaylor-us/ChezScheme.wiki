@@ -380,3 +380,45 @@ MF: Sounds good to me.
 reminder to re-read intro.stex to see if there are any udpates missing.
 - flvector reader syntax
 
+*** ~box-immoble~
+
+Maybe should be ~immobile-box~ for symmetry with ~make-immmobile-vector~
+and ~make-immobile-bytevector~?
+
+*** ~begin-unsafe~
+
+As a user, I'd expect this to work in definition context as well (and be
+confused when it doesn't, even though the documentation doesn't say that
+it does).  The implementation for that looks a bit more complicated, but
+users don't care about that.
+
+No mats.
+
+*** ~assert-unreachable~
+
+Why no "who", message, and optional irritants args?  (And presumably we'd want an
+~assert-unreachablef~ version to specify a format string as the message,
+too).
+
+I guess this is supposed to be more like ~assert~ than
+~assertion-violation~, but it seems a shame not have a form that both
+allows a user-defined message and has the "unreachable" property.
+
+*** ~compile-to-port~
+
+Documentation appears incorrect for the two new signatures, due to not
+including the (currently undocumented) ~machine~ and ~hostop~ args (see
+[[https://github.com/jltaylor-us/ChezScheme/blob/679d65f65d1e718e785c848867ddd3aece4de403/s/compile.ss#L2033][compile.ss]]) before the new args.  Not sure if I should add the extra
+signatures and fix up the documenation or if they're undocumented for a
+reason.  It's already a little ridiculous to have 6 different signatures
+documented, but what's a couple more.
+
+Alternately, we could move the previously undocumented arguments to the
+end.  That's a backwards-incompatible change, but a change to an
+undocumented "feature".
+
+** Misc
+
+*** to-hyperref.rkt
+
+Racket file in csug/tspl4/to-hyperref.rkt?
