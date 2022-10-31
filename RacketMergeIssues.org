@@ -313,6 +313,10 @@ same place in the syntax, but I think it still makes sense because the
 mask is specifying the length.
 #+END_QUOTE
 
+#+BEGIN_QUOTE
+MF: Printer changed and reader support added as ~#<mask>vs(...)~.
+#+END_QUOTE
+
 *** Hashtables
 
 When the optional /size/ argument is specified as a limit in the various hashtable operations, the documentation says
