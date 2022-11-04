@@ -440,6 +440,28 @@ is allowed to do anything, anyway, including acting like a valid use of
 ~assert-unreachable~. So, I'll think more, but likely make this change.
 #+END_QUOTE
 
+#+BEGIN_QUOTE
+MF: I now remember this road that I've been down before. The problem is
+not ~(assert-unreachable who ....)~ where ~who~ might not be a symbol,
+but something like ~(assert-unreachable (get-who) ....)~ where
+~get-who~ might raise an exception. In that case, the call to
+~assert-unreachable~ is not reached. The optimizer pass that recognizes
+~unsafe-unreadable~ to prune other code could try to make sure the
+arguments are simple enough, but that makes the intended use of the
+function more fragile. (Also, it turns out to be in a pass where the
+simple-enough predicate is not readily available.)
+
+So why not an ~assert-unreachable~ syntactic form that behaves
+differently depending on whether it's used in safe or unsafe context?
+The problem is that it's intended to be used as unsafe within an
+otherwise safe context. Absent ~begin-unsafe~, there's not a simple way
+to use an ~assert-unreachable~ form that way.
+
+That's why ~assert-unreachable~ is a function: so it can be referenced
+with ~#3%~. And the complications of dealing with arguments are why it doesn't 
+take them. There may be another way around that I'm not seeing, even on a second try.
+#+END_QUOTE
+
 *** ~compile-to-port~
 
 Documentation appears incorrect for the two new signatures, due to not
