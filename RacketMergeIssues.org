@@ -397,6 +397,7 @@ MF: Changed.
 *** Review intro.stex
 reminder to re-read intro.stex to see if there are any udpates missing.
 - flvector reader syntax
+- stencil vector reader syntax
 
 *** ~box-immoble~
 
@@ -420,6 +421,12 @@ No mats.
 #+BEGIN_QUOTE
 MF: For now, I've just tried to sweep this under the rug by changing it to
 a ~$begin-unsafe~ system form.
+#+END_QUOTE
+
+#+BEGIN_QUOTE
+JT: I think that's a good idea.  I feel like there should be better way to
+achieve what you described in the email thread, but I can't seem to think
+of it.  I think maybe coding in c++ for work is giving me brain damage.
 #+END_QUOTE
 
 *** ~assert-unreachable~
@@ -462,6 +469,26 @@ with ~#3%~. And the complications of dealing with arguments are why it doesn't
 take them. There may be another way around that I'm not seeing, even on a second try.
 #+END_QUOTE
 
+#+BEGIN_QUOTE
+JT: Iiinteresting.  That all makes sense, but I feel fundamentally
+unsatisfied with this implementation.  (From a user standpoint, regardless
+of any opinions as an implementer.)
+
+I think at the root of it all is that if some ostensibly unreachable code
+is actually reached in safe mode, there is no feedback to the user about
+/which/ unreachable code was executed.  The ~assert~ form reports a source
+location (if one is available).  So, as a user, I would be wondering why
+bother using the ~assert-unreachable~ form at all rather than writing my
+own ~meta-cond~ and using a regular ~assert~ in "safe mode" so that I get
+useful information if my code is broken.  From a user's perspective at
+the very least we should allow a string literal to identify which
+~assert-unreachable~ was actually reached.
+
+With all that said, a zero-argument form is forwards compatible with forms
+that accept additional arguments, should we figure out how to implement
+them in the future.
+#+END_QUOTE
+
 *** ~compile-to-port~
 
 Documentation appears incorrect for the two new signatures, due to not
@@ -489,3 +516,8 @@ Racket file in csug/tspl4/to-hyperref.rkt?
 #+BEGIN_QUOTE
 MF: Ported to Scheme.
 #+END_QUOTE
+
+*** ~#vfx~ and ~#vfl~ index entries
+Stencil vectors have an index entry for ~#vs~, so maybe we should add ones
+for ~#vfx~ and ~#vfl~.  (although there isn't one for ~#vu8~)
+
