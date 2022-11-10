@@ -396,8 +396,8 @@ MF: Changed.
 
 *** Review intro.stex
 reminder to re-read intro.stex to see if there are any udpates missing.
-- flvector reader syntax
-- stencil vector reader syntax
+- [x] flvector reader syntax
+- [x] stencil vector reader syntax
 
 *** ~box-immoble~
 
@@ -517,7 +517,7 @@ Racket file in csug/tspl4/to-hyperref.rkt?
 MF: Ported to Scheme.
 #+END_QUOTE
 
-*** ~#vfx~ and ~#vfl~ index entries
+*** RESOLVED ~#vfx~ and ~#vfl~ index entries
 Stencil vectors have an index entry for ~#vs~, so maybe we should add ones
 for ~#vfx~ and ~#vfl~.  (although there isn't one for ~#vu8~)
 
