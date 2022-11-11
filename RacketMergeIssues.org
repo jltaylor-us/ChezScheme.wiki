@@ -521,3 +521,8 @@ MF: Ported to Scheme.
 Stencil vectors have an index entry for ~#vs~, so maybe we should add ones
 for ~#vfx~ and ~#vfl~.  (although there isn't one for ~#vu8~)
 
+*** print-subnormal-precision should default to false
+
+#+BEGIN_QUOTE
+Bob Burger: Defaulting to true breaks compatibility.
+#+END_QUOTE
