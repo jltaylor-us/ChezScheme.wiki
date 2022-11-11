@@ -530,3 +530,6 @@ Bob Burger: Defaulting to true breaks compatibility.
 *** misspellings
 
 - `meaining` => `meaning`
+   #+BEGIN_QUOTE
+   JT: fixed
+   #+END_QUOTE
