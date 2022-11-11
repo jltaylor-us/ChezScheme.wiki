@@ -526,3 +526,7 @@ for ~#vfx~ and ~#vfl~.  (although there isn't one for ~#vu8~)
 #+BEGIN_QUOTE
 Bob Burger: Defaulting to true breaks compatibility.
 #+END_QUOTE
+
+*** misspellings
+
+- `meaining` => `meaning`
