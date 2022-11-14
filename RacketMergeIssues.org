@@ -278,6 +278,8 @@ is sort-of documented as part of the explanation of ~Srecord_uniform_ref~.
 *** Hashtables
 The ~-cell~ and ~-ref-cell~ functions on various kinds of hashtables do not appear to respect the (im)mutability of the
 hashtables.  The documentation for some of the ht variants says the hashtables must be mutable, and some don't.
+
+(not sure if this is a documentation to-do or a code to-do... maybe both)
 ** ~fasl-read~ with externals
 
 Bad things happen if the vector of "externals" does not have the correct length.  This I think this needs to have some
@@ -313,7 +315,7 @@ MF: FWIW, I had this for a while, but took it out when a machine that I used had
 #+END_QUOTE
 
 #+BEGIN_QUOTE
-JT: [[https://stackoverflow.com/questions/2144406/how-to-make-shallow-git-submodules/17692710#17692710][Looks]] like the git has had a few false starts with supporting shallow submodules (much like the rest of submodule
+JT: [[https://stackoverflow.com/questions/2144406/how-to-make-shallow-git-submodules/17692710#17692710][Looks]] like git has had a few false starts with supporting shallow submodules (much like the rest of submodule
 support).  Still, it seems a shame to make what is presumably the common case (someone doing a build from a freshly
 cloned or downloaded repo on a relatively recent system) have to fetch (and store) more than is necessary.  Storing only
 the ~pb~ boot files in a separate repo will keep the repo size down, but if we're thinking long-term then eventually
@@ -566,7 +568,7 @@ but doesn't specify behavior if the program attempts to modify them).
 
 For example, make ~(immutable-vector '#(1 2 3))~ return ~#t~.
 
-* Backwards-incompaatible changes
+* Backwards-incompatible changes
 
 A major version bump is a time when we can make backwards-incompatible changes, if there's a good reason to do so.  If
 we do, then the change needs to be clearly documented in the release notes.
