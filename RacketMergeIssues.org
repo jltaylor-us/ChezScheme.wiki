@@ -1,22 +1,27 @@
-* Racket Merge Issues
-
-This page is a glorified scratchpad for me to keep track of issues (or potential issues) I encounter as I review the
-racket fork of Chez Scheme.
-
-It probably is more useful (to me, at least) when viewed in Org Mode, but the GitHub wiki rendering is ok... except that
-it doesn't render the TODO tags in headers, which I am using to mark items that have been RESOLVED.  So that's less than
-ideal.  ([[https://github.com/novoid/github-orgmode-tests][Here]]'s a test of how well various Org-mode features are supposed on GitHub.)
-
-** COMMENT GitHub rendering test
-
-This item is testing whether the GitHub renderer for Org Mode files will
-exclude "COMMENT" items.
+# -*- mode: org; fill-column: 120; -*-
 
 # some org-mode setup
 #+TODO: | RESOLVED(r)
 
-** Builds
+This page is a glorified scratchpad for me to keep track of issues (or potential issues) I encounter as I review the
+racket fork of Chez Scheme.  It's also grown to include a more general to-do list, reminders, and changes we should
+/consider/ (but which we may ultimately decide not to make).  I've /attempted/ to organize things to categorize items by
+whether they need followup (and by whom).
 
+The file is probably is more useful (to me, at least) when viewed in something that really understands Org Mode (like,
+say, emacs), but the GitHub wiki rendering is ok... except that it doesn't render the TODO tags in headers, which I am
+using to mark items that have been RESOLVED.  So that's less than ideal.  ([[https://github.com/novoid/github-orgmode-tests][Here]]'s a test of how well various Org-mode
+features are supposed on GitHub.)  In addition, I've hidden resolved/completed items under org nodes marked with
+=COMMENT=, which makes them not render in the output (including the GitHub page renderer).
+
+Also, the unless GitHub suddenly gains the ability to expand and collapse sections in Org Mode documents, it's going to
+be easier to read in an editor that lets you treat the file like a tree instead of a big flat document with some parts
+rendered in a bigger font than others.
+
+* COMMENT Resolved items
+
+
+** Building
 *** RESOLVED ~-j~ flag 
 The make wrappers around ~zuo~ lose the ~-j~ settings.  This can be overcome via the ~ZUO_JOBS~ environment variable or
 directly calling zuo with the ~--jobs~ command line argument, but it would be nice if the wrapper worked transparently.
@@ -41,6 +46,249 @@ is or at least generate some concrete steps to reproduce.
 MF: Not sure if the above was clear that it had been part of Racket's build, but not the Racket branch of Chez Scheme's build. Anyway, I've changed Zuo so that `make -j` works right.
 #+END_QUOTE
 
+
+*** RESOLVED Location
+
+The documentation now builds into the workarea rather than the documentation directories, but ~BUILDING~ has not been
+updated to match.
+
+*Pros:* It makes some sense that all of the build artifacts end up in the workarea.
+
+*Cons:* The workarea is for a specific machine type, and the documentation is not.
+
+*Verdict:*  /shrug/ Poll the maintainers.
+
+#+BEGIN_QUOTE
+MF: Worth revisiting. It probably ended up this way I was was trying to sort out what things belong in the build space versus source space, but that's not the same as build space versus workarea within the build space.
+#+END_QUOTE
+
+#+BEGIN_QUOTE
+MF: Moved back.
+#+END_QUOTE
+
+*** RESOLVED "Revised" date
+
+The "Revised" date is now automatically populated to be the current month and year during build, rather than being
+updated (via sed) to the current month and year at the time the ~newrelease~ script is run.  That seems at odds with
+some of the other features added to enable repeatable builds.
+
+*Verdict:* ?
+
+#+BEGIN_QUOTE
+MF: I agree that this should be done differently.
+#+END_QUOTE
+
+#+BEGIN_QUOTE
+MF: Current implementation in the Racket branch, updated as part of changes to versioning: There's a "Revised" date in
+the source, but it's only used when `(scheme-pre-release)` returns `#f` instead of an integer. That approach assumes that
+the verison of Chez Scheme used to build the docs is the described version. Meanwhile, `(scheme-version)` is back to
+having at most three digits, but `(scheme-version #t)` adds a "-pre-release.<n>" suffix wjen `(scheme-pre-release)`
+returns a positive integer <n> instead of `#f`.
+#+END_QUOTE
+
+** Documentation
+*** RESOLVED ~compute-size-increment~ examples
+Some of the examples for ~compute-size-increment~ yield values on my Mac that are not what I expected.  (The examples
+are for a 32 bit machine, and the values I got did not in some cases did not correspond to simply doubling the size of
+pointers.)
+
+Examples from csug:
+#+BEGIN_SRC scheme
+(compute-size-increments (list 0)) ;=> (0)
+(compute-size-increments (list (cons 0 0))) ;=> (8)
+(compute-size-increments (list (cons 0 0) (cons 0 0))) ;=> (8 8)
+(compute-size-increments (let ([p (cons 0 0)])
+                           (list p p))) ;=> (8 0)
+(compute-size-increments (let ([p (cons 0 0)])
+                           (list (cons 1 p) (cons 1 p)))) ;=> (16 8)
+(compute-size-increments (let* ([p (cons 0 0)]
+                                [e (ephemeron-cons p (cons 0 0))])
+                           (list e p))) ;=> (8 16)
+#+END_SRC
+
+Results from my build on an M1 Mac:
+#+BEGIN_SRC scheme
+(compute-size-increments (list 0)) ;=> (0)
+(compute-size-increments (list (cons 0 0))) ;=> (16)
+(compute-size-increments (list (cons 0 0) (cons 0 0))) ;=> (16 16)
+(compute-size-increments (let ([p (cons 0 0)])
+                           (list p p))) ;=> (16 16)
+(compute-size-increments (let ([p (cons 0 0)])
+                           (list (cons 1 p) (cons 1 p)))) ;=> (32 16)
+(compute-size-increments (let* ([p (cons 0 0)]
+                                [e (ephemeron-cons p (cons 0 0))])
+                           (list e p))) ;=> (32 32)
+#+END_SRC
+
+Are these the correct results?
+
+#+BEGIN_QUOTE
+MF: Those differences do reflect bugs. The first one is a bug in the implementation 
+(that replaced an older version of `compute-size-indices`) mishandling duplicates in
+the list, and the second one is a bug in the documentation (possibly because I checked
+those results for the docs before later fixing a problem with ephemeron allocation).
+I'll push repairs for those.
+#+END_QUOTE
+
+*** RESOLVED misspellings
+- `meaining` => `meaning`
+   #+BEGIN_QUOTE
+   JT: fixed
+   #+END_QUOTE
+
+*** RESOLVED ~#vfx~ and ~#vfl~ index entries
+Stencil vectors have an index entry for ~#vs~, so maybe we should add ones
+for ~#vfx~ and ~#vfl~.  (although there isn't one for ~#vu8~)
+
+*** RESOLVED to-hyperref.rkt
+
+Racket file in csug/tspl4/to-hyperref.rkt?
+
+#+BEGIN_QUOTE
+MF: Ported to Scheme.
+#+END_QUOTE
+
+*** Review intro.stex
+reminder to re-read intro.stex to see if there are any updates missing.
+- [x] flvector reader syntax
+- [x] stencil vector reader syntax
+
+*** Hashtables
+
+When the optional /size/ argument is specified as a limit in the various hashtable operations, the documentation says
+the result "contains no more than /size/" elements.  That could mean that it always returns an empty vector when /size/
+is specified.  Does it actually mean that the result will have ~(min size (hashtable-size hashtable))~ elements?
+
+#+BEGIN_QUOTE
+MF: Yes, the minimum of those.
+#+END_QUOTE
+** Renamings
+*** RESOLVED ~record-type-named-fields?~
+
+Would this be better renamed to ~record-type-has-named-fields?~.
+(Precedent for that style of naming are the ~port-has-...~ procedures.)
+
+#+BEGIN_QUOTE
+MF: Sounds good to me.
+#+END_QUOTE
+
+#+BEGIN_QUOTE
+MF: Changed.
+#+END_QUOTE
+
+
+
+
+** Misc
+*** ~record-type-field-indices~
+
+Has no mats.
+
+#+BEGIN_QUOTE
+MF: Removed, since making `record-type-field-names` work for anonymous fields addresses the reason this existed.
+#+END_QUOTE
+
+*** ~make-record-type-descriptor*~
+
+/flds/ has to be a fixnum, and the total field count is the sum of /flds/ and the fields present in /parent/.  Is there
+any restriction on that sum?
+
+Why a different name instead of overloading the existing ~make-record-type-descriptor~?  (And why /this/ name?  Does the
+~*~ actually signify anything?)
+
+Why does calling ~record-type-field-names~ on a record with anonymous fields raise an exception rather than returning an
+empty vector?  (And if that's really what it's supposed to do then why doesn't ~record-type-field-decls~ do the same?)
+
+#+BEGIN_QUOTE
+MF: I agree that this doesn't seem done. I avoided overloading because one field-spec argument turns into two numbers, but
+now it looks to me better to combine the two numbers in a vector and overload ~make-record-type-descriptor~.
+Also, I vaguely recall wanting to make `record-type-field-decls` also error, but that created trouble, and maybe a better choice is
+to say that all field have the name `field` (since, as far as I can tell, there's no requirement that field names are
+distinct). If that sounds right, I'm happy to make those changes.
+#+END_QUOTE
+
+#+BEGIN_QUOTE
+JT: Having not actually tried to use this "in anger", I don't have a good
+idea of which is the more convenient interface.  Turning the /fields/
+argument into two arguments should make it trivial to distinguish with a
+case-lambda, but inspecting the contents of /fields/ (to distinguish the
+existing vector argument from, say, a pair of fixnums) is also
+straightforward.
+
+TSPL explicitly says the field names "need not be distinct from each
+other", so you're good there.
+
+Naming and consistency concerns aside, I think it would be nice if we
+could be sure that any existing code that does introspection on record
+types will continue working on types with anonymous fields.  If that's
+just not possible then we'll have to make sure to document it as an
+incompatiblity in the release notes.
+#+END_QUOTE
+
+#+BEGIN_QUOTE
+MF: Changed to overload by allowing `(cons num-field mask)`. This
+feels like an abuse of pairs to me, but it seems better than a
+separate function or overloading by argument count.
+#+END_QUOTE
+
+*** Stencil Vectors
+
+The expository text describes a syntax for the datum representation, but the reader does not read it.
+
+The datum representation would be more consistent if it started with ~#v~ (and I suspect that will make hooking it in to
+the reader easier).
+
+Maybe could use some more examples?
+
+#+BEGIN_QUOTE
+MF: I doubt that reader syntax is all that useful for stencil vectors, so maybe a `#<stencil-vector ...>` printed form is better (more like hashtables). At the same time, it's handy to see the content of a stencil vector, especially for examples; using something like `#<stencil-vector mask: elem ...>` seems nice for simple `elem`s --- but nesting arbitrary value printing is not normal for `#<...>`. What if `#<stencil-vector>` is the output form and it shows elements only when convenient, such as when they're numbers, strings, or symbols?
+#+END_QUOTE
+
+#+BEGIN_QUOTE
+JT:
+I'm not sure how useful or not a reader syntax would be, but I really like
+the symmetry with ~bytevector~, ~fxvector~, and ~flvector~, which are
+all things that are like vectors but are not vectors (according to
+~vector?~).  Rather than an optional explicit length, it could use a
+required mask, i.e., ~#<mask>vs(...)~ or ~#<mask>vstencil(...)~.  (I
+suppose it could even still be optional and default to the smallest mask
+value that accomodates the number of elements in the vector.)  I can see
+some possible confusion with the explicit length and mask appearing in the
+same place in the syntax, but I think it still makes sense because the
+mask is specifying the length.
+#+END_QUOTE
+
+#+BEGIN_QUOTE
+MF: Printer changed and reader support added as ~#<mask>vs(...)~.
+#+END_QUOTE
+
+
+* To Do
+
+These items are outstanding, with a clear action to be taken
+
+** Documentation
+*** Review release notes
+*** ~Srecord_type_size~
+
+Not described at all.  I could guess at what it means, but something more specific would be good.  I added something for
+~Srecord_type~ and ~Srecord_type_parent~, since those look like they match Scheme procedures.  ~Srecord_type_uniformp~
+is sort-of documented as part of the explanation of ~Srecord_uniform_ref~.
+
+*** Hashtables
+The ~-cell~ and ~-ref-cell~ functions on various kinds of hashtables do not appear to respect the (im)mutability of the
+hashtables.  The documentation for some of the ht variants says the hashtables must be mutable, and some don't.
+** ~fasl-read~ with externals
+
+Bad things happen if the vector of "externals" does not have the correct length.  This I think this needs to have some
+error checking and well-defined behavior, at least in "safe" mode.
+
+
+* Outstanding
+These items are outstanding (as in "unresolved", not "most excellent" - although they may be that as well), with no
+consensus on what action(s) (if any) should be taken.
+
+** Building
 *** shallow clone
 Not an issue, as such, but we should use shallow clones for fetching the submodules in ~configure~ (in both forks).
 
@@ -64,50 +312,163 @@ index 2deab847..e7f1bcc9 100755
 MF: FWIW, I had this for a while, but took it out when a machine that I used had a Git version too old to support it.
 #+END_QUOTE
 
-** Documentation
+#+BEGIN_QUOTE
+JT: [[https://stackoverflow.com/questions/2144406/how-to-make-shallow-git-submodules/17692710#17692710][Looks]] like the git has had a few false starts with supporting shallow submodules (much like the rest of submodule
+support).  Still, it seems a shame to make what is presumably the common case (someone doing a build from a freshly
+cloned or downloaded repo on a relatively recent system) have to fetch (and store) more than is necessary.  Storing only
+the ~pb~ boot files in a separate repo will keep the repo size down, but if we're thinking long-term then eventually
+that repo is going to get quite large, too.  Maybe we can try with the ~--depth~ arg and then retry without if it fails?
+Or parse the version out of ~git --version~ to decide whether to attempt a shallow clone?
+#+END_QUOTE
 
-*** Build issues
+** ~box-immoble~
 
-**** RESOLVED Location
-
-The documentation now builds into the workarea rather than the documentation directories, but ~BUILDING~ has not been
-updated to match.
-
-*Pros:* It makes some sense that all of the build artifacts end up in the workarea.
-
-*Cons:* The workarea is for a specific machine type, and the documentation is not.
-
-*Verdict:*  /shrug/ Poll the maintainers.
+Maybe should be ~immobile-box~ for symmetry with ~make-immmobile-vector~
+and ~make-immobile-bytevector~?
 
 #+BEGIN_QUOTE
-MF: Worth revisiting. It probably ended up this way I was was trying to sort out what things belong in the build space versus source space, but that's not the same as build space versus workarea within the build space.
+MF: ~box-immobile~ is meant to be like ~box-immutable~. Maybe ~box-immutable~
+was a bad choice, too, but that would be a change to Chez Scheme at this point.
+#+END_QUOTE
+
+** ~begin-unsafe~
+
+As a user, I'd expect this to work in definition context as well (and be
+confused when it doesn't, even though the documentation doesn't say that
+it does).  The implementation for that looks a bit more complicated, but
+users don't care about that.
+
+No mats.
+
+#+BEGIN_QUOTE
+MF: For now, I've just tried to sweep this under the rug by changing it to
+a ~$begin-unsafe~ system form.
 #+END_QUOTE
 
 #+BEGIN_QUOTE
-MF: Moved back.
+JT: I think that's a good idea.  I feel like there should be better way to
+achieve what you described in the email thread, but I can't seem to think
+of it.  I think maybe coding in c++ for work is giving me brain damage.
 #+END_QUOTE
 
-**** "Revised" date
+** ~assert-unreachable~
 
-The "Revised" date is now automatically populated to be the current month and year during build, rather than being
-updated (via sed) to the current month and year at the time the ~newrelease~ script is run.  That seems at odds with
-some of the other features added to enable repeatable builds.
+Why no "who", message, and optional irritants args?  (And presumably we'd want an
+~assert-unreachablef~ version to specify a format string as the message,
+too).
 
-*Verdict:* ?
+I guess this is supposed to be more like ~assert~ than
+~assertion-violation~, but it seems a shame not have a form that both
+allows a user-defined message and has the "unreachable" property.
 
 #+BEGIN_QUOTE
-MF: I agree that this should be done differently.
+MF: I originally avoided this because I didn't want to think about what
+~(assert-unreachable who "oops")~ should mean if ~who~ turns out not to
+be a symbol. But it seems that the misuse of an unsafe primitive
+is allowed to do anything, anyway, including acting like a valid use of
+~assert-unreachable~. So, I'll think more, but likely make this change.
 #+END_QUOTE
 
 #+BEGIN_QUOTE
-MF: Current implementation in the Racket branch, updated as part of changes to versioning: There's a "Revised" date in
-the source, but it's only used when `(scheme-pre-release)` returns `#f` instead of an integer. That approach assumes that
-the verison of Chez Scheme used to build the docs is the described version. Meanwhile, `(scheme-version)` is back to
-having at most three digits, but `(scheme-version #t)` adds a "-pre-release.<n>" suffix wjen `(scheme-pre-release)`
-returns a positive integer <n> instead of `#f`.
+MF: I now remember this road that I've been down before. The problem is
+not ~(assert-unreachable who ....)~ where ~who~ might not be a symbol,
+but something like ~(assert-unreachable (get-who) ....)~ where
+~get-who~ might raise an exception. In that case, the call to
+~assert-unreachable~ is not reached. The optimizer pass that recognizes
+~unsafe-unreadable~ to prune other code could try to make sure the
+arguments are simple enough, but that makes the intended use of the
+function more fragile. (Also, it turns out to be in a pass where the
+simple-enough predicate is not readily available.)
+
+So why not an ~assert-unreachable~ syntactic form that behaves
+differently depending on whether it's used in safe or unsafe context?
+The problem is that it's intended to be used as unsafe within an
+otherwise safe context. Absent ~begin-unsafe~, there's not a simple way
+to use an ~assert-unreachable~ form that way.
+
+That's why ~assert-unreachable~ is a function: so it can be referenced
+with ~#3%~. And the complications of dealing with arguments are why it doesn't 
+take them. There may be another way around that I'm not seeing, even on a second try.
 #+END_QUOTE
 
-*** Continuation Marks
+#+BEGIN_QUOTE
+JT: Iiinteresting.  That all makes sense, but I feel fundamentally
+unsatisfied with this implementation.  (From a user standpoint, regardless
+of any opinions as an implementer.)
+
+I think at the root of it all is that if some ostensibly unreachable code
+is actually reached in safe mode, there is no feedback to the user about
+/which/ unreachable code was executed.  The ~assert~ form reports a source
+location (if one is available).  So, as a user, I would be wondering why
+bother using the ~assert-unreachable~ form at all rather than writing my
+own ~meta-cond~ and using a regular ~assert~ in "safe mode" so that I get
+useful information if my code is broken.  From a user's perspective at
+the very least we should allow a string literal to identify which
+~assert-unreachable~ was actually reached.
+
+With all that said, a zero-argument form is forwards compatible with forms
+that accept additional arguments, should we figure out how to implement
+them in the future.
+#+END_QUOTE
+
+** ~compile-to-port~
+
+Probably resolved, but previous discussion follows.
+
+Documentation appears incorrect for the two new signatures, due to not
+including the (currently undocumented) ~machine~ and ~hostop~ args (see
+[[https://github.com/jltaylor-us/ChezScheme/blob/679d65f65d1e718e785c848867ddd3aece4de403/s/compile.ss#L2033][compile.ss]]) before the new args.  Not sure if I should add the extra
+signatures and fix up the documenation or if they're undocumented for a
+reason.  It's already a little ridiculous to have 6 different signatures
+documented, but what's a couple more.
+
+Alternately, we could move the previously undocumented arguments to the
+end.  That's a backwards-incompatible change, but a change to an
+undocumented "feature".
+
+#+BEGIN_QUOTE
+MF: I updated the documentation here to match the current implementation,
+even though I have otherwise been leaving documentation changes to your edits.
+#+END_QUOTE
+
+** reference bytevectors
+
+   *possible name changes buried in the text below*
+
+If I understand this feature correctly, a reference bytevector is just a bytevector that's handled specially by the
+garbage collector.  It feels like it's not 100% fully baked around the edges - or at least the documentation is
+incomplete around the edges.  It's pretty easy to force an invalid memory reference, so the documentation should at
+least be clear about (a) in which functions this can happen, and (b) exactly where the "undefined behavior" line is.
+
+I think most of the issues around this stem from the fact that you can do unaligned reads and writes in the bytevector.
+(Setting aside the fact that you can use any of the other bytevector set functions to arbitrarily corrupt addresses.)
+I assume it's that way for consistency with the other bytevector ref/set functions, which is probably for the best
+(although one could imagine an API where the offset is given in terms of pointer word size rather than bytes).  One
+might also imagine run-time checks to disallow offsets that aren't aligned if interrupts are currently enabled.  The
+expository text seems to indicate that bad things can happen if there's garbage in the bytevector, but that wasn't one
+of the ways I managed to trigger an error.
+
+I /kinda/ want to rename these to ~reference-bytevector-reference-{get,set!}~, since they only work on reference
+bytevectors, but it does seem a bit redundant to have "reference" in the name twice.
+
+~(bytevector-reference-set! bv n obj)~ is just ~(bytevector-uNN-set! bv n (object->reference-address obj)
+(native-endianness))~ with /NN/ appropriate for the current machine's pointer width, right?
+(Plus the check that it's a reference bytevector.)  And similarly for ~bytevector-reference-ref?
+
+It's not entirely clear to me whether "reference to a Scheme Object" also includes immediates, but I think that
+everything works as described if it does.  Probably not worth trying to make any distinction in the docs.
+
+I've attempted to explicitly identify the places where there can be undefined behavior (e.g., invalid memory references)
+in my copyediting of the docs.
+
+#+BEGIN_QUOTE
+MF: ~(bytevector-reference-set! bv n obj)~ is the same as ~(bytevector-uNN-set! bv n (object->reference-address obj)
+(native-endianness))~ only if interrupts are disabled to prevent a GC in between the steps, right?
+#+END_QUOTE
+
+
+** Continuation Marks
+  *This section has a combination of possible renaming and doc clarification.  It should probably be split into multiple parts.*
 
 I'm a bit skeptical about the name "mark set".  It's not a set.  It also makes for odd-looking function names.  The only
 alternative I have to offer is just ~continuation-marks~ instead of ~continuation-mark-set~.  Or maybe "environment",
@@ -195,331 +556,20 @@ General observations:
 MF: "captured mark set" is not different, and it was just an attempt to be clearer. Agree on consistency.
 #+END_QUOTE
 
-# Local Variables:
-# fill-column: 120
-# End:
-*** ~compute-size-increment~ examples
-Some of the examples for ~compute-size-increment~ yield values on my Mac that are not what I expected.  (The examples
-are for a 32 bit machine, and the values I got did not in some cases did not correspond to simply doubling the size of
-pointers.)
 
-Examples from csug:
-#+BEGIN_SRC scheme
-(compute-size-increments (list 0)) ;=> (0)
-(compute-size-increments (list (cons 0 0))) ;=> (8)
-(compute-size-increments (list (cons 0 0) (cons 0 0))) ;=> (8 8)
-(compute-size-increments (let ([p (cons 0 0)])
-                           (list p p))) ;=> (8 0)
-(compute-size-increments (let ([p (cons 0 0)])
-                           (list (cons 1 p) (cons 1 p)))) ;=> (16 8)
-(compute-size-increments (let* ([p (cons 0 0)]
-                                [e (ephemeron-cons p (cons 0 0))])
-                           (list e p))) ;=> (8 16)
-#+END_SRC
 
-Results from my build on an M1 Mac:
-#+BEGIN_SRC scheme
-(compute-size-increments (list 0)) ;=> (0)
-(compute-size-increments (list (cons 0 0))) ;=> (16)
-(compute-size-increments (list (cons 0 0) (cons 0 0))) ;=> (16 16)
-(compute-size-increments (let ([p (cons 0 0)])
-                           (list p p))) ;=> (16 16)
-(compute-size-increments (let ([p (cons 0 0)])
-                           (list (cons 1 p) (cons 1 p)))) ;=> (32 16)
-(compute-size-increments (let* ([p (cons 0 0)]
-                                [e (ephemeron-cons p (cons 0 0))])
-                           (list e p))) ;=> (32 32)
-#+END_SRC
+** immutable quoted values?
+Nothing to do with the Racket fork, but a major version bump would be a good time to introduce this
+backwards-incompatible change: make the objects "returned" by quoted values be immutable (as in the reified run-time
+property of whatever object type), not just "immutable" (as in the specification says the value /should/ not be modified
+but doesn't specify behavior if the program attempts to modify them).
 
-Are these the correct results?
+For example, make ~(immutable-vector '#(1 2 3))~ return ~#t~.
 
-#+BEGIN_QUOTE
-MF: Those differences do reflect bugs. The first one is a bug in the implementation 
-(that replaced an older version of `compute-size-indices`) mishandling duplicates in
-the list, and the second one is a bug in the documentation (possibly because I checked
-those results for the docs before later fixing a problem with ephemeron allocation).
-I'll push repairs for those.
-#+END_QUOTE
+* Backwards-incompaatible changes
 
-
-*** reference bytevectors
-
-If I understand this feature correctly, a reference bytevector is just a bytevector that's handled specially by the
-garbage collector.  It feels like it's not 100% fully baked around the edges - or at least the documentation is
-incomplete around the edges.  It's pretty easy to force an invalid memory reference, so the documentation should at
-least be clear about (a) in which functions this can happen, and (b) exactly where the "undefined behavior" line is.
-
-I think most of the issues around this stem from the fact that you can do unaligned reads and writes in the bytevector.
-(Setting aside the fact that you can use any of the other bytevector set functions to arbitrarily corrupt addresses.)
-I assume it's that way for consistency with the other bytevector ref/set functions, which is probably for the best
-(although one could imagine an API where the offset is given in terms of pointer word size rather than bytes).  One
-might also imagine run-time checks to disallow offsets that aren't aligned if interrupts are currently enabled.  The
-expository text seems to indicate that bad things can happen if there's garbage in the bytevector, but that wasn't one
-of the ways I managed to trigger an error.
-
-I /kinda/ want to rename these to ~reference-bytevector-reference-{get,set!}~, since they only work on reference
-bytevectors, but it does seem a bit redundant to have "reference" in the name twice.
-
-~(bytevector-reference-set! bv n obj)~ is just ~(bytevector-uNN-set! bv n (object->reference-address obj)
-(native-endianness))~ with /NN/ appropriate for the current machine's pointer width, right?
-(Plus the check that it's a reference bytevector.)  And similarly for ~bytevector-reference-ref?
-
-It's not entirely clear to me whether "reference to a Scheme Object" also includes immediates, but I think that
-everything works as described if it does.  Probably not worth trying to make any distinction in the docs.
-
-I've attempted to explicitly identify the places where there can be undefined behavior (e.g., invalid memory references)
-in my copyediting of the docs.
-
-#+BEGIN_QUOTE
-MF: ~(bytevector-reference-set! bv n obj)~ is the same as ~(bytevector-uNN-set! bv n (object->reference-address obj)
-(native-endianness))~ only if interrupts are disabled to prevent a GC in between the steps, right?
-#+END_QUOTE
-
-*** ~Srecord_type_size~
-
-Not described at all.  I could guess at what it means, but something more specific would be good.  I added something for
-~Srecord_type~ and ~Srecord_type_parent~, since those look like they match Scheme procedures.  ~Srecord_type_uniformp~
-is sort-of documented as part of the explanation of ~Srecord_uniform_ref~.
-
-*** ~fasl-read~ with externals
-
-Bad things happen if the vector of "externals" does not have the correct length.  This I think this needs to have some
-error checking and well-defined behavior, at least in "safe" mode.
-
-*** Stencil Vectors
-
-The expository text describes a syntax for the datum representation, but the reader does not read it.
-
-The datum representation would be more consistent if it started with ~#v~ (and I suspect that will make hooking it in to
-the reader easier).
-
-Maybe could use some more examples?
-
-#+BEGIN_QUOTE
-MF: I doubt that reader syntax is all that useful for stencil vectors, so maybe a `#<stencil-vector ...>` printed form is better (more like hashtables). At the same time, it's handy to see the content of a stencil vector, especially for examples; using something like `#<stencil-vector mask: elem ...>` seems nice for simple `elem`s --- but nesting arbitrary value printing is not normal for `#<...>`. What if `#<stencil-vector>` is the output form and it shows elements only when convenient, such as when they're numbers, strings, or symbols?
-#+END_QUOTE
-
-#+BEGIN_QUOTE
-JT:
-I'm not sure how useful or not a reader syntax would be, but I really like
-the symmetry with ~bytevector~, ~fxvector~, and ~flvector~, which are
-all things that are like vectors but are not vectors (according to
-~vector?~).  Rather than an optional explicit length, it could use a
-required mask, i.e., ~#<mask>vs(...)~ or ~#<mask>vstencil(...)~.  (I
-suppose it could even still be optional and default to the smallest mask
-value that accomodates the number of elements in the vector.)  I can see
-some possible confusion with the explicit length and mask appearing in the
-same place in the syntax, but I think it still makes sense because the
-mask is specifying the length.
-#+END_QUOTE
-
-#+BEGIN_QUOTE
-MF: Printer changed and reader support added as ~#<mask>vs(...)~.
-#+END_QUOTE
-
-*** Hashtables
-
-When the optional /size/ argument is specified as a limit in the various hashtable operations, the documentation says
-the result "contains no more than /size/" elements.  That could mean that it always returns an empty vector when /size/
-is specified.  Does it actually mean that the result will have ~(min size (hashtable-size hashtable))~ elements?
-
-#+BEGIN_QUOTE
-MF: Yes, the minimum of those.
-#+END_QUOTE
-
-The ~-cell~ and ~-ref-cell~ functions on various kinds of hashtables do not appear to respect the (im)mutability of the
-hashtables.  The documentation for some of the ht variants says the hashtables must be mutable, and some don't.
-
-*** ~record-type-field-indices~
-
-Has no mats.
-
-#+BEGIN_QUOTE
-MF: Removed, since making `record-type-field-names` work for anonymous fields addresses the reason this existed.
-#+END_QUOTE
-
-*** ~make-record-type-descriptor*~
-
-/flds/ has to be a fixnum, and the total field count is the sum of /flds/ and the fields present in /parent/.  Is there
-any restriction on that sum?
-
-Why a different name instead of overloading the existing ~make-record-type-descriptor~?  (And why /this/ name?  Does the
-~*~ actually signify anything?)
-
-Why does calling ~record-type-field-names~ on a record with anonymous fields raise an exception rather than returning an
-empty vector?  (And if that's really what it's supposed to do then why doesn't ~record-type-field-decls~ do the same?)
-
-#+BEGIN_QUOTE
-MF: I agree that this doesn't seem done. I avoided overloading because one field-spec argument turns into two numbers, but
-now it looks to me better to combine the two numbers in a vector and overload ~make-record-type-descriptor~.
-Also, I vaguely recall wanting to make `record-type-field-decls` also error, but that created trouble, and maybe a better choice is
-to say that all field have the name `field` (since, as far as I can tell, there's no requirement that field names are
-distinct). If that sounds right, I'm happy to make those changes.
-#+END_QUOTE
-
-#+BEGIN_QUOTE
-JT: Having not actually tried to use this "in anger", I don't have a good
-idea of which is the more convenient interface.  Turning the /fields/
-argument into two arguments should make it trivial to distinguish with a
-case-lambda, but inspecting the contents of /fields/ (to distinguish the
-existing vector argument from, say, a pair of fixnums) is also
-straightforward.
-
-TSPL explicitly says the field names "need not be distinct from each
-other", so you're good there.
-
-Naming and consistency concerns aside, I think it would be nice if we
-could be sure that any existing code that does introspection on record
-types will continue working on types with anonymous fields.  If that's
-just not possible then we'll have to make sure to document it as an
-incompatiblity in the release notes.
-#+END_QUOTE
-
-#+BEGIN_QUOTE
-MF: Changed to overload by allowing `(cons num-field mask)`. This
-feels like an abuse of pairs to me, but it seems better than a
-separate function or overloading by argument count.
-#+END_QUOTE
-
-*** ~record-type-named-fields?~
-
-Would this be better renamed to ~record-type-has-named-fields?~.
-(Precedent for that style of naming are the ~port-has-...~ procedures.)
-
-#+BEGIN_QUOTE
-MF: Sounds good to me.
-#+END_QUOTE
-
-#+BEGIN_QUOTE
-MF: Changed.
-#+END_QUOTE
-
-*** Review intro.stex
-reminder to re-read intro.stex to see if there are any udpates missing.
-- [x] flvector reader syntax
-- [x] stencil vector reader syntax
-
-*** ~box-immoble~
-
-Maybe should be ~immobile-box~ for symmetry with ~make-immmobile-vector~
-and ~make-immobile-bytevector~?
-
-#+BEGIN_QUOTE
-MF: ~box-immobile~ is meant to be like ~box-immutable~. Maybe ~box-immutable~
-was a bad choice, too, but that would be a change to Chez Scheme at this point.
-#+END_QUOTE
-
-*** ~begin-unsafe~
-
-As a user, I'd expect this to work in definition context as well (and be
-confused when it doesn't, even though the documentation doesn't say that
-it does).  The implementation for that looks a bit more complicated, but
-users don't care about that.
-
-No mats.
-
-#+BEGIN_QUOTE
-MF: For now, I've just tried to sweep this under the rug by changing it to
-a ~$begin-unsafe~ system form.
-#+END_QUOTE
-
-#+BEGIN_QUOTE
-JT: I think that's a good idea.  I feel like there should be better way to
-achieve what you described in the email thread, but I can't seem to think
-of it.  I think maybe coding in c++ for work is giving me brain damage.
-#+END_QUOTE
-
-*** ~assert-unreachable~
-
-Why no "who", message, and optional irritants args?  (And presumably we'd want an
-~assert-unreachablef~ version to specify a format string as the message,
-too).
-
-I guess this is supposed to be more like ~assert~ than
-~assertion-violation~, but it seems a shame not have a form that both
-allows a user-defined message and has the "unreachable" property.
-
-#+BEGIN_QUOTE
-MF: I originally avoided this because I didn't want to think about what
-~(assert-unreachable who "oops")~ should mean if ~who~ turns out not to
-be a symbol. But it seems that the misuse of an unsafe primitive
-is allowed to do anything, anyway, including acting like a valid use of
-~assert-unreachable~. So, I'll think more, but likely make this change.
-#+END_QUOTE
-
-#+BEGIN_QUOTE
-MF: I now remember this road that I've been down before. The problem is
-not ~(assert-unreachable who ....)~ where ~who~ might not be a symbol,
-but something like ~(assert-unreachable (get-who) ....)~ where
-~get-who~ might raise an exception. In that case, the call to
-~assert-unreachable~ is not reached. The optimizer pass that recognizes
-~unsafe-unreadable~ to prune other code could try to make sure the
-arguments are simple enough, but that makes the intended use of the
-function more fragile. (Also, it turns out to be in a pass where the
-simple-enough predicate is not readily available.)
-
-So why not an ~assert-unreachable~ syntactic form that behaves
-differently depending on whether it's used in safe or unsafe context?
-The problem is that it's intended to be used as unsafe within an
-otherwise safe context. Absent ~begin-unsafe~, there's not a simple way
-to use an ~assert-unreachable~ form that way.
-
-That's why ~assert-unreachable~ is a function: so it can be referenced
-with ~#3%~. And the complications of dealing with arguments are why it doesn't 
-take them. There may be another way around that I'm not seeing, even on a second try.
-#+END_QUOTE
-
-#+BEGIN_QUOTE
-JT: Iiinteresting.  That all makes sense, but I feel fundamentally
-unsatisfied with this implementation.  (From a user standpoint, regardless
-of any opinions as an implementer.)
-
-I think at the root of it all is that if some ostensibly unreachable code
-is actually reached in safe mode, there is no feedback to the user about
-/which/ unreachable code was executed.  The ~assert~ form reports a source
-location (if one is available).  So, as a user, I would be wondering why
-bother using the ~assert-unreachable~ form at all rather than writing my
-own ~meta-cond~ and using a regular ~assert~ in "safe mode" so that I get
-useful information if my code is broken.  From a user's perspective at
-the very least we should allow a string literal to identify which
-~assert-unreachable~ was actually reached.
-
-With all that said, a zero-argument form is forwards compatible with forms
-that accept additional arguments, should we figure out how to implement
-them in the future.
-#+END_QUOTE
-
-*** ~compile-to-port~
-
-Documentation appears incorrect for the two new signatures, due to not
-including the (currently undocumented) ~machine~ and ~hostop~ args (see
-[[https://github.com/jltaylor-us/ChezScheme/blob/679d65f65d1e718e785c848867ddd3aece4de403/s/compile.ss#L2033][compile.ss]]) before the new args.  Not sure if I should add the extra
-signatures and fix up the documenation or if they're undocumented for a
-reason.  It's already a little ridiculous to have 6 different signatures
-documented, but what's a couple more.
-
-Alternately, we could move the previously undocumented arguments to the
-end.  That's a backwards-incompatible change, but a change to an
-undocumented "feature".
-
-#+BEGIN_QUOTE
-MF: I updated the documentation here to match the current implementation,
-even though I have otherwise been leaving documentation changes to your edits.
-#+END_QUOTE
-
-** Misc
-
-*** to-hyperref.rkt
-
-Racket file in csug/tspl4/to-hyperref.rkt?
-
-#+BEGIN_QUOTE
-MF: Ported to Scheme.
-#+END_QUOTE
-
-*** RESOLVED ~#vfx~ and ~#vfl~ index entries
-Stencil vectors have an index entry for ~#vs~, so maybe we should add ones
-for ~#vfx~ and ~#vfl~.  (although there isn't one for ~#vu8~)
+A major version bump is a time when we can make backwards-incompatible changes, if there's a good reason to do so.  If
+we do, then the change needs to be clearly documented in the release notes.
 
 *** print-subnormal-precision should default to false
 
@@ -527,9 +577,6 @@ for ~#vfx~ and ~#vfl~.  (although there isn't one for ~#vu8~)
 Bob Burger: Defaulting to true breaks compatibility.
 #+END_QUOTE
 
-*** misspellings
 
-- `meaining` => `meaning`
-   #+BEGIN_QUOTE
-   JT: fixed
-   #+END_QUOTE
+
+
