@@ -577,6 +577,8 @@ we do, then the change needs to be clearly documented in the release notes.
 
 #+BEGIN_QUOTE
 Bob Burger: Defaulting to true breaks compatibility.
+
+MF: I think true is the backward-compatible setting, since current Chez Scheme prints `1e-320` as `1e-320|11`.
 #+END_QUOTE
 
 
