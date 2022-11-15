@@ -323,6 +323,13 @@ that repo is going to get quite large, too.  Maybe we can try with the ~--depth~
 Or parse the version out of ~git --version~ to decide whether to attempt a shallow clone?
 #+END_QUOTE
 
+#+BEGIN_QUOTE
+MF: Maybe use ~--depth~ but have a flag to disable it for the rare case that someone is using an old version of Git?
+
+A related issue occurs to me: the current ~configure~ script always runs ~git submodule update~, but the Racket branch's ~configure~ does that only when the submodules are currently missing. That change was because I prefer network access to be more explicit (and, originally, I removed the use of  ~git~ commands completely), but maybe it's the wrong choice here. I note that a check in the build script detects when boot files have the wrong version, and that sortof works as a hint that submodules need to be updated; the implication could be made explicit in a message when the check fails, but it would still specific to the ~pb~ submodule.
+#+END_QUOTE
+
+
 ** ~box-immoble~
 
 Maybe should be ~immobile-box~ for symmetry with ~make-immmobile-vector~
@@ -577,8 +584,10 @@ we do, then the change needs to be clearly documented in the release notes.
 
 #+BEGIN_QUOTE
 Bob Burger: Defaulting to true breaks compatibility.
+#+END_QUOTE
 
-MF: I think true is the backward-compatible setting, since current Chez Scheme prints `1e-320` as `1e-320|11`.
+#+BEGIN_QUOTE
+MF: I think true is the backward-compatible setting, since current Chez Scheme prints ~1e-320~ as ~1e-320|11~.
 #+END_QUOTE
 
 
