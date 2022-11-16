@@ -275,6 +275,10 @@ Not described at all.  I could guess at what it means, but something more specif
 ~Srecord_type~ and ~Srecord_type_parent~, since those look like they match Scheme procedures.  ~Srecord_type_uniformp~
 is sort-of documented as part of the explanation of ~Srecord_uniform_ref~.
 
+#+BEGIN_QUOTE
+MF: Added documentation.
+#+END_QUOTE
+
 *** Hashtables
 The ~-cell~ and ~-ref-cell~ functions on various kinds of hashtables do not appear to respect the (im)mutability of the
 hashtables.  The documentation for some of the ht variants says the hashtables must be mutable, and some don't.
@@ -286,7 +290,7 @@ MF: Clarified in the documentation, but with "should"s. Maybe the implementation
 
 The `symbol-hashtable-cell` documentation previously said that the hashtable must be mutable, but the implementation
 doesn't enforce that. The documentation and documentation for other `...-cell` functions had nothing about mutability.
-I went with the conservative/compatible approach of just changing documentation, so far, but it seems sense to me
+I went with the conservative/compatible approach of just changing documentation, so far, but it seems sensible to me
 to reject immutable hashtables (implying some backward incompatibility).
 #+END_QUOTE
 
