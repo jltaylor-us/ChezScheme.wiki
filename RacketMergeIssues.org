@@ -280,10 +280,27 @@ The ~-cell~ and ~-ref-cell~ functions on various kinds of hashtables do not appe
 hashtables.  The documentation for some of the ht variants says the hashtables must be mutable, and some don't.
 
 (not sure if this is a documentation to-do or a code to-do... maybe both)
+
+#+BEGIN_QUOTE
+MF: Clarified in the documentation, but with "should"s. Maybe the implementation should change,  instead.
+
+The `symbol-hashtable-cell` documentation previously said that the hashtable must be mutable, but the implementation
+doesn't enforce that. The documentation and documentation for other `...-cell` functions had nothing about mutability.
+I went with the conservative/compatible approach of just changing documentation, so far, but it seems sense to me
+to reject immutable hashtables (implying some backward incompatibility).
+#+END_QUOTE
+
 ** ~fasl-read~ with externals
 
 Bad things happen if the vector of "externals" does not have the correct length.  This I think this needs to have some
 error checking and well-defined behavior, at least in "safe" mode.
+
+#+BEGIN_QUOTE
+MF: Added a check, along with some clarifications in the documentation and implementation about how
+fixnums and immediates are not passed to the externals predicate. And those changes got tied up with
+some other corrections and improvements to make boot files more deterministic with cross compiling
+from a 32-bit machine to a 64-bit machine and vice versa. That commit could use further review.
+#+END_QUOTE
 
 
 * Outstanding
