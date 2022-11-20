@@ -162,6 +162,21 @@ is specified.  Does it actually mean that the result will have ~(min size (hasht
 #+BEGIN_QUOTE
 MF: Yes, the minimum of those.
 #+END_QUOTE
+*** RESOLVED Hashtable cell and immutability
+The ~-cell~ and ~-ref-cell~ functions on various kinds of hashtables do not appear to respect the (im)mutability of the
+hashtables.  The documentation for some of the ht variants says the hashtables must be mutable, and some don't.
+
+(not sure if this is a documentation to-do or a code to-do... maybe both)
+
+#+BEGIN_QUOTE
+MF: Clarified in the documentation, but with "should"s. Maybe the implementation should change,  instead.
+
+The `symbol-hashtable-cell` documentation previously said that the hashtable must be mutable, but the implementation
+doesn't enforce that. The documentation and documentation for other `...-cell` functions had nothing about mutability.
+I went with the conservative/compatible approach of just changing documentation, so far, but it seems sensible to me
+to reject immutable hashtables (implying some backward incompatibility).
+#+END_QUOTE
+
 ** Renamings
 *** RESOLVED ~record-type-named-fields?~
 
@@ -279,21 +294,9 @@ is sort-of documented as part of the explanation of ~Srecord_uniform_ref~.
 MF: Added documentation.
 #+END_QUOTE
 
-*** Hashtables
-The ~-cell~ and ~-ref-cell~ functions on various kinds of hashtables do not appear to respect the (im)mutability of the
-hashtables.  The documentation for some of the ht variants says the hashtables must be mutable, and some don't.
-
-(not sure if this is a documentation to-do or a code to-do... maybe both)
-
 #+BEGIN_QUOTE
-MF: Clarified in the documentation, but with "should"s. Maybe the implementation should change,  instead.
-
-The `symbol-hashtable-cell` documentation previously said that the hashtable must be mutable, but the implementation
-doesn't enforce that. The documentation and documentation for other `...-cell` functions had nothing about mutability.
-I went with the conservative/compatible approach of just changing documentation, so far, but it seems sensible to me
-to reject immutable hashtables (implying some backward incompatibility).
+JT: probably should read "Srecord_type /returns/ the allocation size" rather than "/is/ the allocation size"
 #+END_QUOTE
-
 ** ~fasl-read~ with externals
 
 Bad things happen if the vector of "externals" does not have the correct length.  This I think this needs to have some
@@ -306,6 +309,10 @@ some other corrections and improvements to make boot files more deterministic wi
 from a 32-bit machine to a 64-bit machine and vice versa. That commit could use further review.
 #+END_QUOTE
 
+#+BEGIN_QUOTE
+JT:  keeping this in the TO-DO section until someone (with experience in fasl and cross compilation) can take a look at
+[[https://github.com/racket/ChezScheme/commit/52e65e2161da4bab5a3e45154e3605268cbb6773][that commit]].
+#+END_QUOTE
 
 * Outstanding
 These items are outstanding (as in "unresolved", not "most excellent" - although they may be that as well), with no
@@ -463,7 +470,9 @@ even though I have otherwise been leaving documentation changes to your edits.
 
 ** reference bytevectors
 
-   *possible name changes buried in the text below*
+   *possible name changes extracted out of the text below:*  Rename ~bytevector-reference-{ref,set!}~ to
+   ~reference-bytevector-reference-{ref,set!}~, since they only work on reference bytevectors?  (It does seem a bit
+   redundant to have "reference" in the name twice.)
 
 If I understand this feature correctly, a reference bytevector is just a bytevector that's handled specially by the
 garbage collector.  It feels like it's not 100% fully baked around the edges - or at least the documentation is
@@ -588,20 +597,12 @@ MF: "captured mark set" is not different, and it was just an attempt to be clear
 
 
 
-** immutable quoted values?
-Nothing to do with the Racket fork, but a major version bump would be a good time to introduce this
-backwards-incompatible change: make the objects "returned" by quoted values be immutable (as in the reified run-time
-property of whatever object type), not just "immutable" (as in the specification says the value /should/ not be modified
-but doesn't specify behavior if the program attempts to modify them).
-
-For example, make ~(immutable-vector '#(1 2 3))~ return ~#t~.
-
 * Backwards-incompatible changes
 
 A major version bump is a time when we can make backwards-incompatible changes, if there's a good reason to do so.  If
 we do, then the change needs to be clearly documented in the release notes.
 
-*** print-subnormal-precision (OK)
+** COMMENT print-subnormal-precision (OK)
 
 #+BEGIN_QUOTE
 MF: I think true is the backward-compatible setting, since current Chez Scheme prints ~1e-320~ as ~1e-320|11~.
@@ -611,5 +612,33 @@ MF: I think true is the backward-compatible setting, since current Chez Scheme p
 Bob Burger: I mistakenly thought that defaulting to true breaks compatibility, but it does not, as Matthew showed above. Thanks!
 #+END_QUOTE
 
+** immutable quoted values?
+Nothing to do with the Racket fork, but a major version bump would be a good time to introduce this
+backwards-incompatible change: make the objects "returned" by quoted values be immutable (as in the reified run-time
+property of whatever object type), not just "immutable" (as in the specification says the value /should/ not be modified
+but doesn't specify behavior if the program attempts to modify them).
+
+For example, make ~(immutable-vector '#(1 2 3))~ return ~#t~.
 
 
+
+
+** Hashtable cell on immutable hashtabes
+As noted in the (now hidden) resolved issue about inconsistent documentation regarding the ~-cell~ and ~-ref-cell~
+functions on various kinds of hashtables, the documentation says the cdr of those pairs "should" not be changed.  We
+could instead either reject immutable hashtables, or return immutable pairs (although I'm not really sure why anyone
+would want that).
+
+The current implementation definitely allows modification of an immutable hashtable, as shown in the
+following transcript:
+#+BEGIN_SRC scheme
+> (eq-hashtable-cell iht 'a 5)
+(a . 1)
+> (eq-hashtable-set! iht 'a 2)
+Exception in eq-hashtable-set!: #<eq hashtable> is not mutable
+Type (debug) to enter the debugger.
+> (set-cdr! (eq-hashtable-cell iht 'a 5) 3)
+> (eq-hashtable-cell iht 'a 5)
+(a . 3)
+
+#+END_SRC
