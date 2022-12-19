@@ -297,6 +297,11 @@ MF: Added documentation.
 #+BEGIN_QUOTE
 JT: probably should read "Srecord_type /returns/ the allocation size" rather than "/is/ the allocation size"
 #+END_QUOTE
+
+#+BEGIN_QUOTE
+MF: Fixed documentation.
+#+END_QUOTE
+
 ** ~fasl-read~ with externals
 
 Bad things happen if the vector of "externals" does not have the correct length.  This I think this needs to have some
@@ -357,6 +362,9 @@ MF: Maybe use ~--depth~ but have a flag to disable it for the rare case that som
 A related issue occurs to me: the current ~configure~ script always runs ~git submodule update~, but the Racket branch's ~configure~ does that only when the submodules are currently missing. That change was because I prefer network access to be more explicit (and, originally, I removed the use of  ~git~ commands completely), but maybe it's the wrong choice here. I note that a check in the build script detects when boot files have the wrong version, and that sortof works as a hint that submodules need to be updated; the implication could be made explicit in a message when the check fails, but it would still specific to the ~pb~ submodule.
 #+END_QUOTE
 
+#+BEGIN_QUOTE
+MF: I've changed ~configure~ to perform a ~git submodule update --init --depth 1~ unless there's no ~.git~ directory, ~command -v git~ fails, or an ~--as-is~ argument is provided to ~configure~. So, someone working with an old Git version (or who doesn't want to update, for ehatever reason) can use ~--as-is~.
+#+END_QUOTE
 
 ** ~box-immoble~
 
