@@ -657,9 +657,8 @@ Type (debug) to enter the debugger.
 > (set-cdr! (eq-hashtable-cell iht 'a 5) 3)
 > (eq-hashtable-cell iht 'a 5)
 (a . 3)
+#+END_SRC
 
 #+BEGIN_QUOTE
 MF: I changed all the hashtable ~...-cell~ and ~...-cells~ functions to require a mutable hashtable.
 #+END_QUOTE
-
-#+END_SRC
