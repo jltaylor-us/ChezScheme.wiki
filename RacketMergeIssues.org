@@ -603,6 +603,10 @@ General observations:
 MF: "captured mark set" is not different, and it was just an attempt to be clearer. Agree on consistency.
 #+END_QUOTE
 
+#+BEGIN_QUOTE
+MF: I changed ~mark-set~ in names to just ~marks~. In error messages, I went with "continuation mark sequence",
+since the normal error-message format wants a singular noun. Small prose updates in the docs should also be checked.
+#+END_QUOTE
 
 
 * Backwards-incompatible changes
@@ -628,7 +632,12 @@ but doesn't specify behavior if the program attempts to modify them).
 
 For example, make ~(immutable-vector '#(1 2 3))~ return ~#t~.
 
-
+#+BEGIN_QUOTE
+MF: Since we don't have an immutable variant for pairs and some other datatypes, enforcement of immutability would be
+pretty limited. Instead of distnguishing the values where we happen to have immutable variants, it seems easier, clearer,
+and not much worse to leave this alone. (FWIW, Racket does enforce immutability, but that's combined with an avoidance of
+reader syntax for datatypes that have only mutable values.)
+#+END_QUOTE
 
 
 ** Hashtable cell on immutable hashtabes
@@ -648,5 +657,9 @@ Type (debug) to enter the debugger.
 > (set-cdr! (eq-hashtable-cell iht 'a 5) 3)
 > (eq-hashtable-cell iht 'a 5)
 (a . 3)
+
+#+BEGIN_QUOTE
+MF: I changed all the hashtable ~...-cell~ and ~...-cells~ functions to require a mutable hashtable.
+#+END_QUOTE
 
 #+END_SRC
