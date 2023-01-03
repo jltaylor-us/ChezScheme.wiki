@@ -46,7 +46,6 @@ is or at least generate some concrete steps to reproduce.
 MF: Not sure if the above was clear that it had been part of Racket's build, but not the Racket branch of Chez Scheme's build. Anyway, I've changed Zuo so that `make -j` works right.
 #+END_QUOTE
 
-
 *** RESOLVED Location
 
 The documentation now builds into the workarea rather than the documentation directories, but ~BUILDING~ has not been
@@ -84,6 +83,48 @@ the source, but it's only used when `(scheme-pre-release)` returns `#f` instead 
 the verison of Chez Scheme used to build the docs is the described version. Meanwhile, `(scheme-version)` is back to
 having at most three digits, but `(scheme-version #t)` adds a "-pre-release.<n>" suffix wjen `(scheme-pre-release)`
 returns a positive integer <n> instead of `#f`.
+#+END_QUOTE
+
+*** RESOLVED shallow clone
+Not an issue, as such, but we should use shallow clones for fetching the submodules in ~configure~ (in both forks).
+
+#+BEGIN_SRC diff
+diff --git a/configure b/configure
+index 2deab847..e7f1bcc9 100755
+--- a/configure
++++ b/configure
+@@ -791,7 +791,7 @@ fi
+ submod_instructions () {
+     echo $1"; trying Git submodules checkout"
+     git submodule init
+-    git submodule update
++    git submodule update --depth 1
+ }
+ 
+ if [ ! -f "$srcdir"/zuo/configure ] ; then
+#+END_SRC
+
+#+BEGIN_QUOTE
+MF: FWIW, I had this for a while, but took it out when a machine that I used had a Git version too old to support it.
+#+END_QUOTE
+
+#+BEGIN_QUOTE
+JT: [[https://stackoverflow.com/questions/2144406/how-to-make-shallow-git-submodules/17692710#17692710][Looks]] like git has had a few false starts with supporting shallow submodules (much like the rest of submodule
+support).  Still, it seems a shame to make what is presumably the common case (someone doing a build from a freshly
+cloned or downloaded repo on a relatively recent system) have to fetch (and store) more than is necessary.  Storing only
+the ~pb~ boot files in a separate repo will keep the repo size down, but if we're thinking long-term then eventually
+that repo is going to get quite large, too.  Maybe we can try with the ~--depth~ arg and then retry without if it fails?
+Or parse the version out of ~git --version~ to decide whether to attempt a shallow clone?
+#+END_QUOTE
+
+#+BEGIN_QUOTE
+MF: Maybe use ~--depth~ but have a flag to disable it for the rare case that someone is using an old version of Git?
+
+A related issue occurs to me: the current ~configure~ script always runs ~git submodule update~, but the Racket branch's ~configure~ does that only when the submodules are currently missing. That change was because I prefer network access to be more explicit (and, originally, I removed the use of  ~git~ commands completely), but maybe it's the wrong choice here. I note that a check in the build script detects when boot files have the wrong version, and that sortof works as a hint that submodules need to be updated; the implication could be made explicit in a message when the check fails, but it would still specific to the ~pb~ submodule.
+#+END_QUOTE
+
+#+BEGIN_QUOTE
+MF: I've changed ~configure~ to perform a ~git submodule update --init --depth 1~ unless there's no ~.git~ directory, ~command -v git~ fails, or an ~--as-is~ argument is provided to ~configure~. So, someone working with an old Git version (or who doesn't want to update, for ehatever reason) can use ~--as-is~.
 #+END_QUOTE
 
 ** Documentation
@@ -177,6 +218,23 @@ I went with the conservative/compatible approach of just changing documentation,
 to reject immutable hashtables (implying some backward incompatibility).
 #+END_QUOTE
 
+*** RESOLVED ~Srecord_type_size~
+
+Not described at all.  I could guess at what it means, but something more specific would be good.  I added something for
+~Srecord_type~ and ~Srecord_type_parent~, since those look like they match Scheme procedures.  ~Srecord_type_uniformp~
+is sort-of documented as part of the explanation of ~Srecord_uniform_ref~.
+
+#+BEGIN_QUOTE
+MF: Added documentation.
+#+END_QUOTE
+
+#+BEGIN_QUOTE
+JT: probably should read "Srecord_type /returns/ the allocation size" rather than "/is/ the allocation size"
+#+END_QUOTE
+
+#+BEGIN_QUOTE
+MF: Fixed documentation.
+#+END_QUOTE
 ** Renamings
 *** RESOLVED ~record-type-named-fields?~
 
@@ -193,6 +251,78 @@ MF: Changed.
 
 
 
+** Continuation Marks
+  *This section has the "resolved" bits of the Continuation Marks discussion*
+
+I'm a bit skeptical about the name "mark set".  It's not a set.  It also makes for odd-looking function names.  The only
+alternative I have to offer is just ~continuation-marks~ instead of ~continuation-mark-set~.  Or maybe "environment",
+since it sort of behaves like one.
+
+#+BEGIN_QUOTE
+MF: Fair point. I used Racket's names for the functions, even though they didn't always seem the best (sometimes due to the way things evolved, and sometimes simply due to bad choices). I like ~continuation-marks~ better, and picking better names instead of compatible names would be fine with me.
+#+END_QUOTE
+
+Is ~current-continuation-marks~ really constant time?  If so then I think the description of the space taken must be inaccurate.
+(E.g., what if there is a single key that alternates between two values in a chain of hundreds of continuations?)  Maybe
+delete the word "distinct"?
+
+#+BEGIN_QUOTE
+MF: It's really constant time: a record allocation to wrap an existing list. (Even that allocation is transformed away when `(current-continuation-marks)` is the argument to `continuation-mark-set-first`.) Deleting the word "distinct" seems fine.
+#+END_QUOTE
+
+~continuation-mark-set-first~... I understand why it's named this way, but maybe ~continuation-mark-set-ref~ would be
+more consistent with other tables (e.g., hashtable, source table).  If not then the *returns:* clause shouldn't say "the
+value", but rather "the first value".  Also - skeptical about the usage of "amortized time" here... seems more like an
+average case analysis than an amortized analysis.
+
+#+BEGIN_QUOTE
+MF: Ok for the suggested name change here. I think it really is "amortized" and not "average", but I could have the terminology wrong. With the current implementation, if you set a mark, extend the continuation by length N, and then look up the mark, the lookup will actually take time proportional to N, but that could be charged to the continuation extensions instead of lookup. The result is cached half-way up, so a second lookup would take time proportional to N/2, and so on. Overall, continuation extension N times plus M accesses of the mark will take O(N + M) time.
+#+END_QUOTE
+
+#+BEGIN_QUOTE
+JT: Oh, so the accessor mutates the data structure behind the scenes?  Clever.  "Amortized" is the right term then, and
+I can believe amortized constant time for looking up a key that exists in an application with a bounded number of keys
+in use.  I don't think that's quite the same thing as saying the function generally has amortized constant time, though.
+What about lookups on keys that don't exist?  I imagine that has a different bound (presuming that it isn't caching the
+misses, which would come with its own set of problems).  It's likely that the reader will be better served by
+distinguishing the cost for a lookup of a key that doesn't exist vs. one that does.  (I suppose I could go find the
+implementation and see what's actually going on, but I like starting with the docs to make sure they make sense
+/without/ any bits of knowledge that I might pick up from reading the implementation.)
+#+END_QUOTE
+
+#+BEGIN_QUOTE
+MF: Misses are cached the same as hits. The cache holds keys weakly, so that may address some problems you had in mind.
+But the cache is also an association list, so you're right that the number of keys is currently relevant, and I think
+the implementation needs to be improved (i.e., `continuation-mark-set-first` really should be amortized constant-time in all cases).
+A hash table with weakly held keys may be the right idea for the cache.
+#+END_QUOTE
+
+#+BEGIN_QUOTE
+MF: I now see what I was missing. Yes, it's amortized constant-time only for a bounded number of keys. Even if I try
+to use a hash table in the way I imagined, if a program makes a continuation of length N with no new marks and then checks M
+different keys, then the time would still be O(N*M) and not O(N+M). It's still not about hits versus misses, I think, because
+that happens when the tail of the length-N continuation has marks for the M keys. It may be possible to do better
+asymptotically using persistent maps, but that seems unlikely to be worthwhile.
+#+END_QUOTE
+
+General observations:
+- The phrase "captured mark set" appears several times... is there a difference between that and
+  just "mark set"?
+- The expository text defines "mark set", but some text says "continuation mark set".  The function names are
+  "continuation-mark-set*".  Maybe try for a little more consistency?
+
+#+BEGIN_QUOTE
+MF: "captured mark set" is not different, and it was just an attempt to be clearer. Agree on consistency.
+#+END_QUOTE
+
+#+BEGIN_QUOTE
+MF: I changed ~mark-set~ in names to just ~marks~. In error messages, I went with "continuation mark sequence",
+since the normal error-message format wants a singular noun. Small prose updates in the docs should also be checked.
+#+END_QUOTE
+
+#+BEGIN_QUOTE
+JT: Doc updates look fine to me.
+#+END_QUOTE
 
 ** Misc
 *** ~record-type-field-indices~
@@ -284,23 +414,6 @@ These items are outstanding, with a clear action to be taken
 
 ** Documentation
 *** Review release notes
-*** ~Srecord_type_size~
-
-Not described at all.  I could guess at what it means, but something more specific would be good.  I added something for
-~Srecord_type~ and ~Srecord_type_parent~, since those look like they match Scheme procedures.  ~Srecord_type_uniformp~
-is sort-of documented as part of the explanation of ~Srecord_uniform_ref~.
-
-#+BEGIN_QUOTE
-MF: Added documentation.
-#+END_QUOTE
-
-#+BEGIN_QUOTE
-JT: probably should read "Srecord_type /returns/ the allocation size" rather than "/is/ the allocation size"
-#+END_QUOTE
-
-#+BEGIN_QUOTE
-MF: Fixed documentation.
-#+END_QUOTE
 
 ** ~fasl-read~ with externals
 
@@ -323,48 +436,45 @@ JT:  keeping this in the TO-DO section until someone (with experience in fasl an
 These items are outstanding (as in "unresolved", not "most excellent" - although they may be that as well), with no
 consensus on what action(s) (if any) should be taken.
 
-** Building
-*** shallow clone
-Not an issue, as such, but we should use shallow clones for fetching the submodules in ~configure~ (in both forks).
+** List operations in the face of concurrent modification
+Not strictly related to merging the Racket fork, but captured here since it's partially addressed by a commit in the
+Racket fork.
 
-#+BEGIN_SRC diff
-diff --git a/configure b/configure
-index 2deab847..e7f1bcc9 100755
---- a/configure
-+++ b/configure
-@@ -791,7 +791,7 @@ fi
- submod_instructions () {
-     echo $1"; trying Git submodules checkout"
-     git submodule init
--    git submodule update
-+    git submodule update --depth 1
- }
- 
- if [ ! -f "$srcdir"/zuo/configure ] ; then
-#+END_SRC
+As noted in [[https://github.com/cisco/ChezScheme/issues/599][cisco#599]], the behavior of certain list operations has no clear semantics in the presence of concurrent
+modification to the list structure.  Commit [[https://github.com/racket/ChezScheme/commit/26f79b576765e0209911d4156b3d4f2cc728f307][26f79b57]] addresses the possibility of a crash (via invalid memory reference)
+specifically in ~list?~.  The tortoise/hare idiom is pervasive throughout the list operations, so one might reasonably
+assume that the same or similar deficiencies exist in the other places that it is used.  (Note that in most of the other
+operations these variables are called ~fast~ and ~slow~.)  Also note that it is possible to construct a sequence of
+concurrent edits that result in the algorithm looping forever.
 
-#+BEGIN_QUOTE
-MF: FWIW, I had this for a while, but took it out when a machine that I used had a Git version too old to support it.
-#+END_QUOTE
+This leads to the following questions:
 
-#+BEGIN_QUOTE
-JT: [[https://stackoverflow.com/questions/2144406/how-to-make-shallow-git-submodules/17692710#17692710][Looks]] like git has had a few false starts with supporting shallow submodules (much like the rest of submodule
-support).  Still, it seems a shame to make what is presumably the common case (someone doing a build from a freshly
-cloned or downloaded repo on a relatively recent system) have to fetch (and store) more than is necessary.  Storing only
-the ~pb~ boot files in a separate repo will keep the repo size down, but if we're thinking long-term then eventually
-that repo is going to get quite large, too.  Maybe we can try with the ~--depth~ arg and then retry without if it fails?
-Or parse the version out of ~git --version~ to decide whether to attempt a shallow clone?
-#+END_QUOTE
+*** Do we accept the changes in ~26f79b57~?
 
-#+BEGIN_QUOTE
-MF: Maybe use ~--depth~ but have a flag to disable it for the rare case that someone is using an old version of Git?
+I don't think there's much argument that avoiding an invalid memory reference is better than not, even when you're
+already off in undefined-behavior-land.  So I think this comes down to two questions:
+**** Are we ok with the performance impact?
+As noted, it's likely to be small, since the inserted if branch is easily predicted.  I imagine some of the
+maintainers will want to compare benchmarks, if Andy has managed to get those in some more usable shape.
+**** Is a solution that still allows for infinite loops ok?
+I hope so, since I don't really see a way around this that isn't horribly expensive.
 
-A related issue occurs to me: the current ~configure~ script always runs ~git submodule update~, but the Racket branch's ~configure~ does that only when the submodules are currently missing. That change was because I prefer network access to be more explicit (and, originally, I removed the use of  ~git~ commands completely), but maybe it's the wrong choice here. I note that a check in the build script detects when boot files have the wrong version, and that sortof works as a hint that submodules need to be updated; the implication could be made explicit in a message when the check fails, but it would still specific to the ~pb~ submodule.
-#+END_QUOTE
+*** Do we need to change other code using this idiom?
 
-#+BEGIN_QUOTE
-MF: I've changed ~configure~ to perform a ~git submodule update --init --depth 1~ unless there's no ~.git~ directory, ~command -v git~ fails, or an ~--as-is~ argument is provided to ~configure~. So, someone working with an old Git version (or who doesn't want to update, for ehatever reason) can use ~--as-is~.
-#+END_QUOTE
+~list-length~ uses this idiom (with the ~tortoise~ variable name), and there are 14 other instances that use ~slow~ as
+the variable (mostly in 5_2.ss, but one each in 4.ss and syntax.ss).
+
+Ideally we'd evaluate each one and decide whether that particular algorithm is succeptible to errors in the presence of
+concurrent modification, but that seems like a lot of work.  Copying the lengthy comment repeatedly seems not great, and
+the extra text will make the overall algorithm less clear.  One could imagine defining a macro to encapsulate the logic
+and accompanying comment; changing each call site to, say, ~(advance-tortoise tortoise hare)~.
+
+*** How should the documentation be updated?
+
+What updates, if any, should we make to the documentation?  At one extreme, we could attempt to document the
+thread-safety of every builtin procedure.  At the other extreme (disregarding the possibility of making no changes at
+all), we could simply add text to the Engines introduction to note that mutations to shared structures require care
+(similar to the language already present in the Thread System introduction).
 
 ** ~box-immoble~
 
@@ -515,15 +625,7 @@ MF: ~(bytevector-reference-set! bv n obj)~ is the same as ~(bytevector-uNN-set! 
 
 
 ** Continuation Marks
-  *This section has a combination of possible renaming and doc clarification.  It should probably be split into multiple parts.*
-
-I'm a bit skeptical about the name "mark set".  It's not a set.  It also makes for odd-looking function names.  The only
-alternative I have to offer is just ~continuation-marks~ instead of ~continuation-mark-set~.  Or maybe "environment",
-since it sort of behaves like one.
-
-#+BEGIN_QUOTE
-MF: Fair point. I used Racket's names for the functions, even though they didn't always seem the best (sometimes due to the way things evolved, and sometimes simply due to bad choices). I like ~continuation-marks~ better, and picking better names instead of compatible names would be fine with me.
-#+END_QUOTE
+  *This section has only the "unresolved" or not-yet-acted-upon bits of the discussion *
 
 I don't really understand the last sentence in the opening paragraph:
 #+BEGIN_QUOTE
@@ -539,48 +641,6 @@ explicitly?
 MF: Its just meant to be a pointer to the `continuation-next-marks` procedure, a kind of forward reference alongside the mentions of the other procedure names. I agree about defining "rest of the continuation".
 #+END_QUOTE
 
-Is ~current-continuation-marks~ really constant time?  If so then I think the description of the space taken must be inaccurate.
-(E.g., what if there is a single key that alternates between two values in a chain of hundreds of continuations?)  Maybe
-delete the word "distinct"?
-
-#+BEGIN_QUOTE
-MF: It's really constant time: a record allocation to wrap an existing list. (Even that allocation is transformed away when `(current-continuation-marks)` is the argument to `continuation-mark-set-first`.) Deleting the word "distinct" seems fine.
-#+END_QUOTE
-
-~continuation-mark-set-first~... I understand why it's named this way, but maybe ~continuation-mark-set-ref~ would be
-more consistent with other tables (e.g., hashtable, source table).  If not then the *returns:* clause shouldn't say "the
-value", but rather "the first value".  Also - skeptical about the usage of "amortized time" here... seems more like an
-average case analysis than an amortized analysis.
-
-#+BEGIN_QUOTE
-MF: Ok for the suggested name change here. I think it really is "amortized" and not "average", but I could have the terminology wrong. With the current implementation, if you set a mark, extend the continuation by length N, and then look up the mark, the lookup will actually take time proportional to N, but that could be charged to the continuation extensions instead of lookup. The result is cached half-way up, so a second lookup would take time proportional to N/2, and so on. Overall, continuation extension N times plus M accesses of the mark will take O(N + M) time.
-#+END_QUOTE
-
-#+BEGIN_QUOTE
-JT: Oh, so the accessor mutates the data structure behind the scenes?  Clever.  "Amortized" is the right term then, and
-I can believe amortized constant time for looking up a key that exists in an application with a bounded number of keys
-in use.  I don't think that's quite the same thing as saying the function generally has amortized constant time, though.
-What about lookups on keys that don't exist?  I imagine that has a different bound (presuming that it isn't caching the
-misses, which would come with its own set of problems).  It's likely that the reader will be better served by
-distinguishing the cost for a lookup of a key that doesn't exist vs. one that does.  (I suppose I could go find the
-implementation and see what's actually going on, but I like starting with the docs to make sure they make sense
-/without/ any bits of knowledge that I might pick up from reading the implementation.)
-#+END_QUOTE
-
-#+BEGIN_QUOTE
-MF: Misses are cached the same as hits. The cache holds keys weakly, so that may address some problems you had in mind.
-But the cache is also an association list, so you're right that the number of keys is currently relevant, and I think
-the implementation needs to be improved (i.e., `continuation-mark-set-first` really should be amortized constant-time in all cases).
-A hash table with weakly held keys may be the right idea for the cache.
-#+END_QUOTE
-
-#+BEGIN_QUOTE
-MF: I now see what I was missing. Yes, it's amortized constant-time only for a bounded number of keys. Even if I try
-to use a hash table in the way I imagined, if a program makes a continuation of length N with no new marks and then checks M
-different keys, then the time would still be O(N*M) and not O(N+M). It's still not about hits versus misses, I think, because
-that happens when the tail of the length-N continuation has marks for the M keys. It may be possible to do better
-asymptotically using persistent maps, but that seems unlikely to be worthwhile.
-#+END_QUOTE
 
 Time complexity of ~continuation-mark-set->iterator~ is also incomplete.  There /must/ be some component that's
 proportional to the size of /key-vector/.
@@ -591,21 +651,6 @@ proportional to the size of continuation mark tables that are traversed to find 
 
 #+BEGIN_QUOTE
 MF: agreed
-#+END_QUOTE
-
-General observations:
-- The phrase "captured mark set" appears several times... is there a difference between that and
-  just "mark set"?
-- The expository text defines "mark set", but some text says "continuation mark set".  The function names are
-  "continuation-mark-set*".  Maybe try for a little more consistency?
-
-#+BEGIN_QUOTE
-MF: "captured mark set" is not different, and it was just an attempt to be clearer. Agree on consistency.
-#+END_QUOTE
-
-#+BEGIN_QUOTE
-MF: I changed ~mark-set~ in names to just ~marks~. In error messages, I went with "continuation mark sequence",
-since the normal error-message format wants a singular noun. Small prose updates in the docs should also be checked.
 #+END_QUOTE
 
 
@@ -661,4 +706,15 @@ Type (debug) to enter the debugger.
 
 #+BEGIN_QUOTE
 MF: I changed all the hashtable ~...-cell~ and ~...-cells~ functions to require a mutable hashtable.
+#+END_QUOTE
+
+#+BEGIN_QUOTE
+JT: Any particular reason the changes to [[https://github.com/racket/ChezScheme/commit/5b07c6727a937abc67cd3a00f5b1a97f97caaec7#diff-7db9659184cdc5156730d922fdb170590c8c4bff4c35bcfb5b121b0912077319L919][hashtable-cell]] put the mutablility check inside the case rather than before it?
+I would assume that doing the check before instead of on each branch will produce better code, and since this is already
+a backwards incompatible change I don't know why we'd need to preserve the error message produced when trying to get a
+cell from an immutable symbol hashtable using a non-symbol key.  (Related: the mutability check appears to be missing in the
+symbol hashtable case in [[https://github.com/racket/ChezScheme/commit/5b07c6727a937abc67cd3a00f5b1a97f97caaec7#diff-7db9659184cdc5156730d922fdb170590c8c4bff4c35bcfb5b121b0912077319L871][hashtable-ref-cell]], which, of course, wouldn't have happened if the check was before the case.)
+
+Release notes should probably be more specific about exactly which procedures have different behavior now.  I can take
+that as a to-do, if you haven't already done it by the time I get around to it.
 #+END_QUOTE
