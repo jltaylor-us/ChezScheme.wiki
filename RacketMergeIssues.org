@@ -718,3 +718,7 @@ symbol hashtable case in [[https://github.com/racket/ChezScheme/commit/5b07c6727
 Release notes should probably be more specific about exactly which procedures have different behavior now.  I can take
 that as a to-do, if you haven't already done it by the time I get around to it.
 #+END_QUOTE
+
+#+BEGIN_QUOTE
+MF: Thanks for improving the mutability check and release notes. Yes, the original goal was just to preserve the order of checking.
+#+END_QUOTE
