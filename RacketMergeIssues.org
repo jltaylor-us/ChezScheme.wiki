@@ -447,6 +447,12 @@ assume that the same or similar deficiencies exist in the other places that it i
 operations these variables are called ~fast~ and ~slow~.)  Also note that it is possible to construct a sequence of
 concurrent edits that result in the algorithm looping forever.
 
+#+BEGIN_QUOTE
+MF: I really should have noticed that the problem is more pervasive. I advocate
+fixing it everywhere, as reflected in [[https://github.com/racket/ChezScheme/commit/6a164b3442b49143509250920d8980068c8e22b4][6a164b34]].
+Except that it seems I *still* missed the one in "syntax.ss", at least. (If "4.ss" is about ~do-continuation-marks-first~, I don't think that has the same issue.)
+#+END_QUOTE
+
 This leads to the following questions:
 
 *** Do we accept the changes in ~26f79b57~?
@@ -456,6 +462,12 @@ already off in undefined-behavior-land.  So I think this comes down to two quest
 **** Are we ok with the performance impact?
 As noted, it's likely to be small, since the inserted if branch is easily predicted.  I imagine some of the
 maintainers will want to compare benchmarks, if Andy has managed to get those in some more usable shape.
+
+#+BEGIN_QUOTE
+MF: One attempt to measure performance is [[https://gist.github.com/mflatt/31138a595d928762f4b0e41bcc6720bc][here]].
+#+END_QUOTE
+
+
 **** Is a solution that still allows for infinite loops ok?
 I hope so, since I don't really see a way around this that isn't horribly expensive.
 
@@ -468,6 +480,10 @@ Ideally we'd evaluate each one and decide whether that particular algorithm is s
 concurrent modification, but that seems like a lot of work.  Copying the lengthy comment repeatedly seems not great, and
 the extra text will make the overall algorithm less clear.  One could imagine defining a macro to encapsulate the logic
 and accompanying comment; changing each call site to, say, ~(advance-tortoise tortoise hare)~.
+
+#+BEGIN_QUOTE
+MF: As I tried this, it seemed most workable to adapt each copy, partly because a non-pair is handled in varying ways.
+#+END_QUOTE
 
 *** How should the documentation be updated?
 
