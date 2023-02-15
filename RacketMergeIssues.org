@@ -450,7 +450,7 @@ concurrent edits that result in the algorithm looping forever.
 #+BEGIN_QUOTE
 MF: I really should have noticed that the problem is more pervasive. I advocate
 fixing it everywhere, as reflected in [[https://github.com/racket/ChezScheme/commit/6a164b3442b49143509250920d8980068c8e22b4][6a164b34]].
-Except that it seems I *still* missed the one in "syntax.ss", at least. (If "4.ss" is about ~do-continuation-marks-first~, I don't think that has the same issue.)
+Except that it seems I *still* missed the one in "syntax.ss", at least. (Edit: [[https://github.com/racket/ChezScheme/commit/1729721b51a2df762a6907c27f1709e1d3cf0493][1729721b51]]) (If "4.ss" is about ~do-continuation-marks-first~, I don't think that has the same issue.)
 #+END_QUOTE
 
 This leads to the following questions:
